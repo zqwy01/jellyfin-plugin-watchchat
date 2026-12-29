@@ -45,7 +45,7 @@ public sealed class HealthResponse
     public string Plugin { get; set; } = "WatchChat";
 
     [JsonPropertyName("version")]
-    public string Version { get; set; } = "1.0.0.0";
+    public string Version { get; set; } = "";
 }
 
 public sealed class SettingsDto
@@ -118,7 +118,8 @@ public sealed class ChatController : ControllerBase
     [HttpGet("health")]
     public IActionResult GetHealth()
     {
-        return Ok(new HealthResponse { Online = _store.OnlineCount() });
+        string version = typeof(Plugin).Assembly.GetName().Version?.ToString(3) ?? "0.0.0";
+        return Ok(new HealthResponse { Online = _store.OnlineCount(), Version = version });
     }
 
     [HttpGet("poll")]

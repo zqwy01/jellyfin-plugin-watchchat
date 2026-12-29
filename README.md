@@ -47,23 +47,23 @@ Jellyfin will also notify you about new versions published in `manifest.json` an
 
 ### Option B — Manual install from Release zip
 
-1. Download `watchchat-1.0.1.zip` from the [Releases](https://github.com/zqwy01/jellyfin-plugin-watchchat/releases) page.
-2. Create the plugin folder inside Jellyfin's config directory and extract the archive into it so that `Jellyfin.Plugin.WatchChat.dll` and `meta.json` are **directly** in `WatchChat_1.0.1.0/`:
+1. Download `watchchat-1.0.2.zip` from the [Releases](https://github.com/zqwy01/jellyfin-plugin-watchchat/releases) page.
+2. Create the plugin folder inside Jellyfin's config directory and extract the archive into it so that `Jellyfin.Plugin.WatchChat.dll` and `meta.json` are **directly** in `WatchChat_1.0.2.0/`:
 
    **Docker / Linux:**
    ```bash
    # Path on the host where Jellyfin's /config volume is mounted:
-   mkdir -p /path/to/jellyfin-config/plugins/WatchChat_1.0.1.0
-   unzip watchchat-1.0.1.zip -d /path/to/jellyfin-config/plugins/WatchChat_1.0.1.0
-   chmod 644 /path/to/jellyfin-config/plugins/WatchChat_1.0.1.0/*.dll
+   mkdir -p /path/to/jellyfin-config/plugins/WatchChat_1.0.2.0
+   unzip watchchat-1.0.2.zip -d /path/to/jellyfin-config/plugins/WatchChat_1.0.2.0
+   chmod 644 /path/to/jellyfin-config/plugins/WatchChat_1.0.2.0/*.dll
    docker restart jellyfin
    ```
 
    **Standard Linux package install** (config in `/var/lib/jellyfin`):
    ```bash
-   sudo mkdir -p /var/lib/jellyfin/plugins/WatchChat_1.0.1.0
-   sudo unzip watchchat-1.0.1.zip -d /var/lib/jellyfin/plugins/WatchChat_1.0.1.0
-   sudo chown -R jellyfin:jellyfin /var/lib/jellyfin/plugins/WatchChat_1.0.1.0
+   sudo mkdir -p /var/lib/jellyfin/plugins/WatchChat_1.0.2.0
+   sudo unzip watchchat-1.0.2.zip -d /var/lib/jellyfin/plugins/WatchChat_1.0.2.0
+   sudo chown -R jellyfin:jellyfin /var/lib/jellyfin/plugins/WatchChat_1.0.2.0
    sudo systemctl restart jellyfin
    ```
 
@@ -75,7 +75,7 @@ Settings are available on the **Chat** page (administrators see the settings blo
 
 | Setting | Default | Description |
 | --- | --- | --- |
-| `InjectIntoWebClient` | `true` | Adds `<script defer="defer" src="/WatchChat/script.js?v=1.0.1"></script>` to Jellyfin's `jellyfin-web/index.html` so the overlay and top-bar button work on every page. The plugin re-checks and re-applies this tag every 30 seconds (useful after updating Jellyfin). Disable to remove the tag. |
+| `InjectIntoWebClient` | `true` | Adds `<script defer="defer" src="/WatchChat/script.js?v=1.0.2"></script>` to Jellyfin's `jellyfin-web/index.html` so the overlay and top-bar button work on every page. The plugin re-checks and re-applies this tag every 30 seconds (useful after updating Jellyfin). Disable to remove the tag. |
 | `RequireJellyfinAuth` | **`true`** | When enabled, **only users signed in to a Jellyfin profile** can read messages (`poll`), send messages (`send`) and post typing indicators (`typing`). Unauthenticated requests receive HTTP `401` (`code: "auth_required"`). If disabled, guests with access to the URL can read and write under custom nicknames. |
 | `MaxHistory` | `500` | Number of messages kept in memory and on disk (`50`–`5000`). |
 
@@ -94,7 +94,7 @@ Settings are available on the **Chat** page (administrators see the settings blo
 ## Uninstalling / cleanup
 
 - **Disabling web injection only:** turn off `InjectIntoWebClient` in settings (or uncheck "Show the chat button in the Jellyfin web interface") — the script tag is removed from `index.html`. The standalone `/WatchChat/` page still works.
-- **Removing the plugin:** uninstall **WatchChat** from Jellyfin's plugin catalog (or delete the `plugins/WatchChat_1.0.1.0` folder while Jellyfin is stopped). On uninstall via Jellyfin, `OnUninstalling` removes the `<script>` tag from `index.html`. Restart Jellyfin. You may also delete `<config>/data/watchchat/` if you want to remove chat history.
+- **Removing the plugin:** uninstall **WatchChat** from Jellyfin's plugin catalog (or delete the `plugins/WatchChat_1.0.2.0` folder while Jellyfin is stopped). On uninstall via Jellyfin, `OnUninstalling` removes the `<script>` tag from `index.html`. Restart Jellyfin. You may also delete `<config>/data/watchchat/` if you want to remove chat history.
 - Note: `jellyfin-web/index.html` is inside the container on Docker installs; recreating the container resets `index.html` anyway, and the plugin re-adds the tag on startup when `InjectIntoWebClient=true`.
 
 ## API endpoints (under `/WatchChat`)
@@ -121,11 +121,11 @@ Requires the **.NET 10 SDK** (no local Jellyfin DLLs needed — references come 
 dotnet publish src/Jellyfin.Plugin.WatchChat.csproj -c Release -o ./publish
 python3 scripts/build_package.py \
   --dll ./publish/Jellyfin.Plugin.WatchChat.dll \
-  --version 1.0.1.0 \
+  --version 1.0.2.0 \
   --out ./dist
 ```
 
-The resulting `dist/watchchat-1.0.1.zip` contains `Jellyfin.Plugin.WatchChat.dll` and `meta.json` at the archive root.
+The resulting `dist/watchchat-1.0.2.zip` contains `Jellyfin.Plugin.WatchChat.dll` and `meta.json` at the archive root.
 
 Releases are automated by GitHub Actions (`.github/workflows/release.yml`): pushing a tag `v*` builds the plugin, creates the release zip, publishes the GitHub Release and updates `manifest.json`.
 

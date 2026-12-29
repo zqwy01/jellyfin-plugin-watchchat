@@ -47,22 +47,22 @@
 
 ### Способ Б — вручную из zip-архива релиза
 
-1. Скачайте `watchchat-1.0.1.zip` со страницы [Releases](https://github.com/zqwy01/jellyfin-plugin-watchchat/releases).
-2. Создайте папку плагина в конфиге Jellyfin и распакуйте архив туда так, чтобы `Jellyfin.Plugin.WatchChat.dll` и `meta.json` лежали **непосредственно** в `WatchChat_1.0.1.0/`:
+1. Скачайте `watchchat-1.0.2.zip` со страницы [Releases](https://github.com/zqwy01/jellyfin-plugin-watchchat/releases).
+2. Создайте папку плагина в конфиге Jellyfin и распакуйте архив туда так, чтобы `Jellyfin.Plugin.WatchChat.dll` и `meta.json` лежали **непосредственно** в `WatchChat_1.0.2.0/`:
 
    **Docker / Linux** (путь на хосте, где смонтирован том `/config` Jellyfin):
    ```bash
-   mkdir -p /путь/к/jellyfin-config/plugins/WatchChat_1.0.1.0
-   unzip watchchat-1.0.1.zip -d /путь/к/jellyfin-config/plugins/WatchChat_1.0.1.0
-   chmod 644 /путь/к/jellyfin-config/plugins/WatchChat_1.0.1.0/*.dll
+   mkdir -p /путь/к/jellyfin-config/plugins/WatchChat_1.0.2.0
+   unzip watchchat-1.0.2.zip -d /путь/к/jellyfin-config/plugins/WatchChat_1.0.2.0
+   chmod 644 /путь/к/jellyfin-config/plugins/WatchChat_1.0.2.0/*.dll
    docker restart jellyfin
    ```
 
    **Установка из пакета Linux** (конфиг в `/var/lib/jellyfin`):
    ```bash
-   sudo mkdir -p /var/lib/jellyfin/plugins/WatchChat_1.0.1.0
-   sudo unzip watchchat-1.0.1.zip -d /var/lib/jellyfin/plugins/WatchChat_1.0.1.0
-   sudo chown -R jellyfin:jellyfin /var/lib/jellyfin/plugins/WatchChat_1.0.1.0
+   sudo mkdir -p /var/lib/jellyfin/plugins/WatchChat_1.0.2.0
+   sudo unzip watchchat-1.0.2.zip -d /var/lib/jellyfin/plugins/WatchChat_1.0.2.0
+   sudo chown -R jellyfin:jellyfin /var/lib/jellyfin/plugins/WatchChat_1.0.2.0
    sudo systemctl restart jellyfin
    ```
 
@@ -74,7 +74,7 @@
 
 | Настройка | По умолчанию | Описание |
 | --- | --- | --- |
-| `InjectIntoWebClient` | `true` | Вставляет `<script defer="defer" src="/WatchChat/script.js?v=1.0.1"></script>` в `jellyfin-web/index.html`, чтобы чат работал на всех страницах Jellyfin. Плагин проверяет наличие тега каждые 30 секунд (полезно после обновления самого Jellyfin). При выключении тег удаляется. |
+| `InjectIntoWebClient` | `true` | Вставляет `<script defer="defer" src="/WatchChat/script.js?v=1.0.2"></script>` в `jellyfin-web/index.html`, чтобы чат работал на всех страницах Jellyfin. Плагин проверяет наличие тега каждые 30 секунд (полезно после обновления самого Jellyfin). При выключении тег удаляется. |
 | `RequireJellyfinAuth` | **`true`** | Когда включено, **читать сообщения (`poll`), отправлять их (`send`) и слать «печатает…» (`typing`) могут только вошедшие в профиль Jellyfin пользователи**. Анонимным возвращается HTTP `401` (`code: "auth_required"`), а клиент показывает аккуратную подсказку войти. Если выключено — гости с доступом к URL могут читать и писать под своими никами. |
 | `MaxHistory` | `500` | Сколько сообщений хранить в памяти и на диске (`50`–`5000`). |
 
@@ -93,7 +93,7 @@
 ## Удаление и очистка
 
 - **Только убрать кнопку/оверлей из интерфейса:** выключите `InjectIntoWebClient` (снимите галочку «Показывать кнопку чата в веб-интерфейсе Jellyfin») — тег `<script>` удалится из `index.html`. Отдельная страница `/WatchChat/` при этом продолжит работать.
-- **Удалить плагин полностью:** удалите **WatchChat** через каталог плагинов Jellyfin (либо удалите папку `plugins/WatchChat_1.0.1.0` при остановленном Jellyfin). При удалении штатными средствами Jellyfin метод `OnUninstalling` убирает тег `<script>` из `index.html`. Перезапустите Jellyfin. При желании удалите `<config>/data/watchchat/`, чтобы удалить историю.
+- **Удалить плагин полностью:** удалите **WatchChat** через каталог плагинов Jellyfin (либо удалите папку `plugins/WatchChat_1.0.2.0` при остановленном Jellyfin). При удалении штатными средствами Jellyfin метод `OnUninstalling` убирает тег `<script>` из `index.html`. Перезапустите Jellyfin. При желании удалите `<config>/data/watchchat/`, чтобы удалить историю.
 - Заметка: `jellyfin-web/index.html` в Docker лежит внутри контейнера — при пересоздании контейнера он сбрасывается сам, а при `InjectIntoWebClient=true` плагин снова добавит тег при старте.
 
 ## HTTP API (под `/WatchChat`)
@@ -120,11 +120,11 @@
 dotnet publish src/Jellyfin.Plugin.WatchChat.csproj -c Release -o ./publish
 python3 scripts/build_package.py \
   --dll ./publish/Jellyfin.Plugin.WatchChat.dll \
-  --version 1.0.1.0 \
+  --version 1.0.2.0 \
   --out ./dist
 ```
 
-На выходе получится `dist/watchchat-1.0.1.zip` с `Jellyfin.Plugin.WatchChat.dll` и `meta.json` в корне архива.
+На выходе получится `dist/watchchat-1.0.2.zip` с `Jellyfin.Plugin.WatchChat.dll` и `meta.json` в корне архива.
 
 Релизы собираются автоматически через GitHub Actions (`.github/workflows/release.yml`): при пуше тега `v*` workflow собирает плагин, упаковывает zip, публикует GitHub Release и обновляет `manifest.json`.
 

@@ -12,7 +12,11 @@ namespace Jellyfin.Plugin.WatchChat;
 
 public sealed class WebIntegrationService : IHostedService, IDisposable
 {
-    private const string Tag = "<script defer=\"defer\" src=\"/WatchChat/script.js?v=1.0.0\"></script>";
+    private static string ScriptVersion
+        => (typeof(Plugin).Assembly.GetName().Version ?? new Version(1, 0, 0, 0)).ToString(3);
+
+    private static string Tag
+        => "<script defer=\"defer\" src=\"/WatchChat/script.js?v=" + ScriptVersion + "\"></script>";
 
     private static readonly Regex ExistingTagsRegex = new Regex(
         "<script\\b[^>]*\\bsrc=[\"'][^\"']*(?:/chat/(?:chat-core|widget)\\.js|/WatchChat/(?:script|client)\\.js)[^\"']*[\"'][^>]*>\\s*</script>",

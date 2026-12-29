@@ -100,27 +100,55 @@
     return (I18N[l] && I18N[l][key] !== undefined) ? I18N[l][key] : (I18N.en[key] !== undefined ? I18N.en[key] : key);
   }
 
-  function detectCulture() {
-    var uid = null;
+  function getCurrentJellyfinUserId() {
     try {
-      if (window.ApiClient && window.ApiClient._currentUserId) uid = window.ApiClient._currentUserId;
+      if (window.ApiClient) {
+        if (typeof window.ApiClient.getCurrentUserId === 'function') {
+          var cid = window.ApiClient.getCurrentUserId();
+          if (cid) return cid;
+        }
+        if (window.ApiClient._currentUser && window.ApiClient._currentUser.Id) return window.ApiClient._currentUser.Id;
+        if (window.ApiClient._serverInfo && window.ApiClient._serverInfo.UserId) return window.ApiClient._serverInfo.UserId;
+      }
     } catch (e) {}
-    if (!uid) {
-      try {
-        var raw = safeGet('jellyfin_credentials') || safeSessionGet('jellyfin_credentials');
-        if (raw) {
-          var srvs = (JSON.parse(raw) || {}).Servers || [];
-          for (var i = 0; i < srvs.length; i++) {
-            if (srvs[i] && srvs[i].AccessToken && srvs[i].UserId) { uid = srvs[i].UserId; break; }
+    try {
+      var raw = safeGet('jellyfin_credentials') || safeSessionGet('jellyfin_credentials');
+      if (raw) {
+        var srvs = (JSON.parse(raw) || {}).Servers || [];
+        var fallback = null;
+        for (var i = 0; i < srvs.length; i++) {
+          var s = srvs[i];
+          if (!s || !s.AccessToken || !s.UserId) continue;
+          if (!fallback) fallback = s.UserId;
+          var addrs = [s.ManualAddress, s.LocalAddress, s.Url];
+          for (var j = 0; j < addrs.length; j++) {
+            if (!addrs[j]) continue;
+            try {
+              if (new URL(addrs[j], window.location.origin).host === window.location.host) return s.UserId;
+            } catch (e2) {}
           }
         }
-      } catch (e2) {}
+        if (fallback) return fallback;
+      }
+    } catch (e3) {}
+    return null;
+  }
+
+  function detectCulture() {
+    var isStandalone = false;
+    try { isStandalone = !!document.getElementById('wc-app'); } catch (e0) {}
+    if (!isStandalone) {
+      // Inside Jellyfin's web SPA, Jellyfin itself keeps <html lang> set to the active culture
+      // (userSettings.language() or its fallback to data-culture / browser language).
+      try {
+        var liveLang = document.documentElement.getAttribute('lang');
+        if (liveLang && liveLang.trim()) return liveLang.trim();
+      } catch (e1) {}
     }
-    var saved = (uid && safeGet(uid + '-language')) || safeGet('language');
+    var uid = getCurrentJellyfinUserId();
+    var saved = (uid && safeGet(uid + '-language')) || (!uid && safeGet('language'));
     if (saved && String(saved).trim()) return String(saved).trim();
     try {
-      var htmlLang = document.documentElement.getAttribute('lang');
-      if (htmlLang && !document.getElementById('wc-app')) return htmlLang;
       var dc = document.documentElement.getAttribute('data-culture');
       if (dc) return dc;
     } catch (e3) {}
@@ -149,7 +177,7 @@
     for (var i = 0; i < links.length; i++) {
       var href = (links[i].getAttribute('href') || '').toLowerCase();
       if (href.indexOf('name=watchchat') === -1) continue;
-      var label = links[i].querySelector('.navMenuOptionText, .itemName, .linkText');
+      var label = links[i].querySelector('.navMenuOptionText, .itemName, .linkText, .MuiListItemText-primary, .MuiListItemText-root');
       if (label) { label.textContent = t('chat'); continue; }
       for (var j = 0; j < links[i].childNodes.length; j++) {
         var cn = links[i].childNodes[j];
@@ -186,6 +214,7 @@
 
   if (typeof document !== 'undefined') {
     document.addEventListener('languagechange', checkLanguageChange);
+    document.addEventListener('LANGUAGE_CHANGE', checkLanguageChange);
   }
   var SVG = {
     send: '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>',
@@ -858,6 +887,7 @@
     nickInput.value = defaultNick();
     var selfNick = nickInput.value;
     var isAuthBlocked = false;
+    var isUserAdmin = false;
     var lastTypingNames = [];
     var lastOnlineCount = null;
 
@@ -1027,8 +1057,20 @@
         input.disabled = isAuthBlocked;
         sendBtn.disabled = isAuthBlocked;
         input.placeholder = isAuthBlocked ? t('authRequiredPlaceholder') : t('inputPlaceholder');
+        clearBtn.style.display = (isUserAdmin && !isAuthBlocked) ? 'inline-flex' : 'none';
+        if (isAuthBlocked) {
+          msgsEl.innerHTML = '';
+          lastTypingNames = [];
+          lastOnlineCount = null;
+          onlineEl.textContent = '';
+        }
         var emp = msgsEl.querySelector('.wc-empty');
-        if (emp) emp.textContent = emptyLabel();
+        if (!emp) {
+          emp = document.createElement('div');
+          emp.className = 'wc-empty';
+          msgsEl.appendChild(emp);
+        }
+        emp.textContent = emptyLabel();
         renderTypingLine();
       },
       onStatus: function (s) {
@@ -1048,8 +1090,9 @@
         }
         refreshOwnBubbles();
       },
-      onAdmin: function (isAdmin) {
-        clearBtn.style.display = isAdmin ? 'inline-flex' : 'none';
+      onAdmin: function (adm) {
+        isUserAdmin = !!adm;
+        clearBtn.style.display = (isUserAdmin && !isAuthBlocked) ? 'inline-flex' : 'none';
       }
     });
 

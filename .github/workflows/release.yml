@@ -26,9 +26,28 @@ jobs:
         run: |
           VERSION=$(grep -E '^version:' build.yaml | sed -E 's/^version:[[:space:]]*"?([^"]+)"?[[:space:]]*$/\1/')
           TARGET_ABI=$(grep -E '^targetAbi:' build.yaml | sed -E 's/^targetAbi:[[:space:]]*"?([^"]+)"?[[:space:]]*$/\1/')
+          SHORT_VERSION="$VERSION"
+          if [[ "$VERSION" == *.*.*.0 ]]; then SHORT_VERSION="${VERSION%.0}"; fi
+          TAG="v${SHORT_VERSION}"
+          if [[ "${{ github.ref_type }}" == "tag" ]]; then TAG="${{ github.ref_name }}"; fi
           echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
           echo "abi=${TARGET_ABI}" >> "$GITHUB_OUTPUT"
-          echo "tag=v${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          lines = open("build.yaml", encoding="utf-8").read().splitlines()
+          out, inside = [], False
+          for line in lines:
+              if line.startswith("changelog:"):
+                  inside = True
+                  continue
+              if inside:
+                  if line.startswith("  "):
+                      out.append(line.strip())
+                  elif line.strip():
+                      break
+          text = " ".join(out)
+          print("changelog=" + text)
+          PY
 
       - name: Build plugin
         run: dotnet publish src/Jellyfin.Plugin.WatchChat.csproj -c Release -o ./build-out
@@ -41,7 +60,7 @@ jobs:
             --version "${{ steps.meta.outputs.version }}" \
             --target-abi "${{ steps.meta.outputs.abi }}" \
             --out ./dist \
-            --changelog "See release notes on GitHub for this version.")
+            --changelog "${{ steps.meta.outputs.changelog }}")
           ZIP=$(echo "$OUT" | sed -n '1p')
           MD5=$(echo "$OUT" | sed -n '2p')
           echo "zip=${ZIP}" >> "$GITHUB_OUTPUT"
@@ -53,7 +72,7 @@ jobs:
         run: |
           TAG="${{ steps.meta.outputs.tag }}"
           TITLE="WatchChat ${{ steps.meta.outputs.version }}"
-          NOTES="Built-in chat for Jellyfin 12 (RU/EN).\n\nInstall via repository URL:\nhttps://raw.githubusercontent.com/zqwy01/jellyfin-plugin-watchchat/main/manifest.json"
+          NOTES=$(printf 'Built-in chat for Jellyfin 12 (RU/EN).\n\n## Changelog\n%s\n\n## Install via plugin repository\nAdd repository URL in **Dashboard → Plugins → Repositories**:\n\n`https://raw.githubusercontent.com/zqwy01/jellyfin-plugin-watchchat/main/manifest.json`\n\nOr download `watchchat-*.zip` below and extract into `<config>/plugins/WatchChat_${{ steps.meta.outputs.version }}/`.\n' "${{ steps.meta.outputs.changelog }}")
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "${{ steps.pkg.outputs.zip }}" --clobber
           else
@@ -69,7 +88,8 @@ jobs:
             --version "${{ steps.meta.outputs.version }}" \
             --target-abi "${{ steps.meta.outputs.abi }}" \
             --md5 "${{ steps.pkg.outputs.md5 }}" \
-            --source-url "$URL"
+            --source-url "$URL" \
+            --changelog "${{ steps.meta.outputs.changelog }}"
 
       - name: Commit manifest.json
         run: |

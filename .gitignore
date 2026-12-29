@@ -1,0 +1,24 @@
+# .NET build artifacts
+bin/
+obj/
+out/
+publish/
+artifacts/
+
+# Local reference assemblies (use NuGet packages instead)
+src/refs/
+
+# IDE / OS
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+.DS_Store
+Thumbs.db
+
+# Temporary packaging / test files
+*.nupkg
+*.snupkg
+*.tmp
+*.log

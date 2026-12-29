@@ -1,0 +1,21 @@
+---
+name: "WatchChat"
+guid: "7c9e2b14-6a3f-4d28-9b1e-5f8a0c3d2e41"
+version: "1.0.0.0"
+targetAbi: "12.0.0.0"
+framework: "net10.0"
+overview: "Shared chat built right into the Jellyfin web interface and video player (RU/EN)."
+description: >
+  WatchChat adds a built-in group chat directly to the Jellyfin web UI and video
+  player — no SyncPlay, JS Injector or external server required. Overlay panel
+  with Shift+C (works in fullscreen), top-bar button, unread counter, typing
+  indicator, automatic Jellyfin profile nicknames, admin history management and
+  standalone /WatchChat/ page. Interface automatically localizes to Russian or
+  English. Встроенный общий чат прямо в интерфейсе и плеере Jellyfin (RU/EN).
+category: "General"
+owner: "zqwy01"
+artifacts:
+  - "Jellyfin.Plugin.WatchChat.dll"
+changelog: >
+  Initial public release. RU/EN auto localization, Jellyfin profile nicknames,
+  fullscreen overlay, RequireJellyfinAuth protection for read/write/typing.

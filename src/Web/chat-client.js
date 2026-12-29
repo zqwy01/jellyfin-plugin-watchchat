@@ -1,0 +1,1504 @@
+/* WatchChat — native-feeling chat client for Jellyfin web. Served at /WatchChat/script.js */
+(function () {
+  if (window.WatchChat) return;
+
+  var BASE = '/WatchChat';
+  var styleReady = false;
+
+  /* ---------------- Localization (RU / EN) ---------------- */
+  var I18N = {
+    ru: {
+      chat: 'Чат',
+      openInTab: 'Открыть чат в отдельной вкладке',
+      clearTitle: 'Очистить историю чата (админ)',
+      minimize: 'Свернуть чат',
+      nameLabel: 'Имя:',
+      nickFromProfile: 'Имя берётся из вашего профиля Jellyfin',
+      emptyChat: 'Пока тихо — напишите первым 👋',
+      inputPlaceholder: 'Сообщение… (Enter — отправить)',
+      sendTitle: 'Отправить сообщение',
+      guest: 'Гость',
+      sendFailed: 'Не удалось отправить сообщение',
+      connErrorSend: 'Ошибка соединения — сообщение не отправлено',
+      confirmClear: 'Очистить историю общего чата у всех участников?',
+      clearFailed: 'Не удалось очистить историю (нужны права администратора)',
+      onlineSuffix: ' онл.',
+      typingOne: ' печатает…',
+      typingMany: ' печатают…',
+      launcherTitle: 'Чат (Shift+C)',
+      launcherAria: 'Открыть чат просмотра',
+      saving: 'Сохранение…',
+      saved: 'Настройки сохранены ✓',
+      saveFailed: 'Не удалось сохранить',
+      networkError: 'Ошибка сети',
+      authRequiredBanner: 'Войдите в профиль Jellyfin, чтобы открыть чат',
+      authRequiredPlaceholder: 'Требуется вход в Jellyfin',
+      err_empty: 'Пустое сообщение',
+      err_rate_limited: 'Слишком много сообщений — подождите пару секунд',
+      err_bad_request: 'Некорректный запрос',
+      err_auth_required: 'Чат доступен только вошедшим в профиль Jellyfin пользователям',
+      pageTitle: 'Чат — Jellyfin',
+      standaloneBrand: '💬 Чат совместного просмотра',
+      standaloneBack: '← Вернуться в Jellyfin',
+      cfgTitle: 'Чат совместного просмотра',
+      cfgOpenTab: 'Открыть в отдельной вкладке ↗',
+      cfgHint: 'Общайтесь прямо во время фильма: на любом экране Jellyfin есть кнопка «Чат» (внизу справа и в верхней панели), а клавиши <b>Shift+C</b> открывают и сворачивают чат поверх видео — в том числе в полноэкранном режиме. Сообщения синхронизируются у всех участников.',
+      cfgAdminTitle: 'Настройки чата (администратор)',
+      cfgInjectLabel: 'Показывать кнопку чата в веб-интерфейсе Jellyfin',
+      cfgAuthLabel: 'Разрешать чат только вошедшим в профиль Jellyfin пользователям',
+      cfgAuthHint: 'Когда включено, читать сообщения, отправлять их и видеть «печатает…» могут только вошедшие в профиль Jellyfin пользователи.',
+      cfgMaxLabel: 'Сколько сообщений хранить в истории:',
+      cfgSaveBtn: 'Сохранить настройки'
+    },
+    en: {
+      chat: 'Chat',
+      openInTab: 'Open chat in a new tab',
+      clearTitle: 'Clear chat history (admin)',
+      minimize: 'Minimize chat',
+      nameLabel: 'Name:',
+      nickFromProfile: 'Your nickname comes from your Jellyfin profile',
+      emptyChat: 'Quiet so far — say hello 👋',
+      inputPlaceholder: 'Message… (Enter to send)',
+      sendTitle: 'Send message',
+      guest: 'Guest',
+      sendFailed: 'Failed to send message',
+      connErrorSend: 'Connection error — message not sent',
+      confirmClear: 'Clear chat history for everyone?',
+      clearFailed: 'Failed to clear history (administrator rights required)',
+      onlineSuffix: ' online',
+      typingOne: ' is typing…',
+      typingMany: ' are typing…',
+      launcherTitle: 'Chat (Shift+C)',
+      launcherAria: 'Open watch chat',
+      saving: 'Saving…',
+      saved: 'Settings saved ✓',
+      saveFailed: 'Failed to save',
+      networkError: 'Network error',
+      authRequiredBanner: 'Sign in to your Jellyfin profile to use this chat',
+      authRequiredPlaceholder: 'Sign-in to Jellyfin required',
+      err_empty: 'Message is empty',
+      err_rate_limited: 'Too many messages — please wait a couple of seconds',
+      err_bad_request: 'Invalid request',
+      err_auth_required: 'Only users signed in to a Jellyfin profile can use this chat',
+      pageTitle: 'Chat — Jellyfin',
+      standaloneBrand: '💬 Watch Party Chat',
+      standaloneBack: '← Back to Jellyfin',
+      cfgTitle: 'Watch Party Chat',
+      cfgOpenTab: 'Open in a separate tab ↗',
+      cfgHint: 'Chat while watching: a <b>Chat</b> button is available on Jellyfin screens (bottom-right and in the top bar), and <b>Shift+C</b> toggles the chat over the video — including fullscreen. Messages are synced for everyone.',
+      cfgAdminTitle: 'Chat settings (administrator)',
+      cfgInjectLabel: 'Show the chat button in the Jellyfin web interface',
+      cfgAuthLabel: 'Allow chat only for users signed in to a Jellyfin profile',
+      cfgAuthHint: 'When enabled, only signed-in Jellyfin users can read messages, post and show typing indicators.',
+      cfgMaxLabel: 'Maximum messages to keep in history:',
+      cfgSaveBtn: 'Save settings'
+    }
+  };
+
+  function t(key) {
+    var l = currentLang();
+    return (I18N[l] && I18N[l][key] !== undefined) ? I18N[l][key] : (I18N.en[key] !== undefined ? I18N.en[key] : key);
+  }
+
+  function detectCulture() {
+    var uid = null;
+    try {
+      if (window.ApiClient && window.ApiClient._currentUserId) uid = window.ApiClient._currentUserId;
+    } catch (e) {}
+    if (!uid) {
+      try {
+        var raw = safeGet('jellyfin_credentials') || safeSessionGet('jellyfin_credentials');
+        if (raw) {
+          var srvs = (JSON.parse(raw) || {}).Servers || [];
+          for (var i = 0; i < srvs.length; i++) {
+            if (srvs[i] && srvs[i].AccessToken && srvs[i].UserId) { uid = srvs[i].UserId; break; }
+          }
+        }
+      } catch (e2) {}
+    }
+    var saved = (uid && safeGet(uid + '-language')) || safeGet('language');
+    if (saved && String(saved).trim()) return String(saved).trim();
+    try {
+      var htmlLang = document.documentElement.getAttribute('lang');
+      if (htmlLang && !document.getElementById('wc-app')) return htmlLang;
+      var dc = document.documentElement.getAttribute('data-culture');
+      if (dc) return dc;
+    } catch (e3) {}
+    return navigator.language || (navigator.languages && navigator.languages[0]) || 'en';
+  }
+
+  var cachedLang = null;
+  function currentLang() {
+    if (!cachedLang) cachedLang = detectCulture().toLowerCase().indexOf('ru') === 0 ? 'ru' : 'en';
+    return cachedLang;
+  }
+
+  var boxRefreshers = [];
+  function applyStaticI18n(root) {
+    var scope = root || document;
+    var els = scope.querySelectorAll('[data-wc-i18n]');
+    for (var i = 0; i < els.length; i++) els[i].textContent = t(els[i].getAttribute('data-wc-i18n'));
+    var htmls = scope.querySelectorAll('[data-wc-i18n-html]');
+    for (var j = 0; j < htmls.length; j++) htmls[j].innerHTML = t(htmls[j].getAttribute('data-wc-i18n-html'));
+    var titles = scope.querySelectorAll('[data-wc-i18n-title]');
+    for (var k = 0; k < titles.length; k++) titles[k].title = t(titles[k].getAttribute('data-wc-i18n-title'));
+  }
+
+  function localizeMenuLinks() {
+    var links = document.querySelectorAll('a[href*="configurationpage"]');
+    for (var i = 0; i < links.length; i++) {
+      var href = (links[i].getAttribute('href') || '').toLowerCase();
+      if (href.indexOf('name=watchchat') === -1) continue;
+      var label = links[i].querySelector('.navMenuOptionText, .itemName, .linkText');
+      if (label) { label.textContent = t('chat'); continue; }
+      for (var j = 0; j < links[i].childNodes.length; j++) {
+        var cn = links[i].childNodes[j];
+        if (cn.nodeType === 3 && cn.nodeValue && cn.nodeValue.trim()) cn.nodeValue = t('chat');
+      }
+    }
+  }
+
+  function refreshAllTexts() {
+    applyStaticI18n(document);
+    localizeMenuLinks();
+    var ltxt = document.querySelectorAll('.wc-launcher-txt');
+    for (var i = 0; i < ltxt.length; i++) ltxt[i].textContent = t('chat');
+    var launcher = document.getElementById('wc-overlay-launcher');
+    if (launcher) { launcher.title = t('launcherTitle'); launcher.setAttribute('aria-label', t('launcherAria')); }
+    var hbtns = document.querySelectorAll('.wc-header-btn');
+    for (var h = 0; h < hbtns.length; h++) { hbtns[h].title = t('launcherTitle'); hbtns[h].setAttribute('aria-label', t('chat')); }
+    for (var b = boxRefreshers.length - 1; b >= 0; b--) {
+      try { boxRefreshers[b](); } catch (e) { boxRefreshers.splice(b, 1); }
+    }
+    if (document.getElementById('wc-app')) {
+      document.documentElement.lang = currentLang();
+      document.title = t('pageTitle');
+    }
+  }
+
+  function checkLanguageChange() {
+    var next = detectCulture().toLowerCase().indexOf('ru') === 0 ? 'ru' : 'en';
+    if (next !== currentLang()) {
+      cachedLang = next;
+      refreshAllTexts();
+    }
+  }
+
+  if (typeof document !== 'undefined') {
+    document.addEventListener('languagechange', checkLanguageChange);
+  }
+  var SVG = {
+    send: '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>',
+    open: '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M19 19H5V5h7V3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2v-7h-2v7zM14 3v2h3.59l-9.83 9.83 1.41 1.41L19 6.41V10h2V3h-7z"/></svg>',
+    min: '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M19 13H5v-2h14v2z"/></svg>',
+    trash: '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>',
+    chat: '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/></svg>'
+  };
+
+  function ensureStyle() {
+    if (styleReady || document.getElementById('watchchat-css')) { styleReady = true; return; }
+    styleReady = true;
+    var st = document.createElement('style');
+    st.id = 'watchchat-css';
+    st.textContent = [
+      '.wc-root,.wc-root *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}',
+      '.wc-root{font:14px/1.38 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans",Arial,sans-serif;color:#e8ebf2;}',
+      '.wc-box{display:flex;flex-direction:column;width:100%;height:100%;background:rgba(17,20,26,.95);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.13);border-radius:14px;overflow:hidden;box-shadow:0 12px 40px rgba(0,0,0,.5);color:#e8ebf2;}',
+      '.wc-mode-fullpage .wc-box,.wc-box.wc-full{border-radius:0;border:0;box-shadow:none;background:#12151c;}',
+      '.wc-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;background:rgba(255,255,255,.045);border-bottom:1px solid rgba(255,255,255,.08);flex:0 0 auto;}',
+      '.wc-title{display:flex;align-items:center;gap:7px;font-weight:600;font-size:14px;min-width:0;color:#eef1f6;}',
+      '.wc-title-ico{display:inline-flex;color:#00a4dc;}',
+      '.wc-dot{width:8px;height:8px;border-radius:50%;background:#8a93a6;display:inline-block;flex:0 0 auto;}',
+      '.wc-dot.online{background:#3ddc84;box-shadow:0 0 6px rgba(61,220,132,.45);}',
+      '.wc-dot.reconnecting{background:#ffca28;}',
+      '.wc-online{font-weight:400;font-size:11.5px;color:#9aa3b5;white-space:nowrap;}',
+      '.wc-actions{display:flex;align-items:center;gap:2px;flex:0 0 auto;}',
+      '.wc-btn{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:7px;border:0;background:transparent;color:#c9d0de;cursor:pointer;padding:0;text-decoration:none;transition:background .15s,color .15s;}',
+      '.wc-btn:hover{background:rgba(255,255,255,.1);color:#fff;text-decoration:none;}',
+      '.wc-nickrow{display:flex;align-items:center;gap:8px;padding:7px 12px;font-size:12px;color:#9aa3b5;border-bottom:1px solid rgba(255,255,255,.06);flex:0 0 auto;}',
+      '.wc-nicklabel{flex:0 0 auto;}',
+      '.wc-nick{flex:1 1 auto;min-width:0;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.13);color:#eef1f6;border-radius:7px;padding:5px 9px;font-size:12.5px;font-family:inherit;outline:none;box-shadow:none;height:auto;line-height:1.3;margin:0;}',
+      '.wc-nick:focus{border-color:#00a4dc;background:rgba(0,0,0,.4);}',
+      '.wc-nick[readonly]{background:rgba(255,255,255,.05);color:#d6def0;cursor:default;}',
+      '.wc-lockhint{font-size:10.5px;color:#7fb6cf;border:1px solid rgba(0,164,220,.3);border-radius:5px;padding:1px 6px;white-space:nowrap;}',
+      '.wc-msgs{flex:1 1 auto;min-height:0;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:10px;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.2) transparent;}',
+      '.wc-msgs::-webkit-scrollbar{width:6px;}',
+      '.wc-msgs::-webkit-scrollbar-thumb{background:rgba(255,255,255,.18);border-radius:3px;}',
+      '.wc-m{display:flex;flex-direction:column;max-width:88%;align-self:flex-start;}',
+      '.wc-m.wc-own{align-self:flex-end;}',
+      '.wc-mh{display:flex;align-items:baseline;gap:7px;margin:0 4px 3px;font-size:11px;line-height:1.2;}',
+      '.wc-m.wc-own .wc-mh{flex-direction:row-reverse;}',
+      '.wc-mn{font-weight:600;font-size:11.5px;}',
+      '.wc-mt{color:#7f889b;font-size:10px;}',
+      '.wc-mb{margin:0;background:rgba(255,255,255,.08);color:#edf0f7;padding:7px 11px;border-radius:4px 12px 12px 12px;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;font-size:13.5px;line-height:1.4;font-weight:400;}',
+      '.wc-m.wc-own .wc-mb{background:rgba(0,164,220,.24);border:1px solid rgba(0,164,220,.18);border-radius:12px 4px 12px 12px;}',
+      '.wc-mb a{color:#6cd3ff;text-decoration:underline;}',
+      '.wc-empty{color:#8e97a8;font-size:13px;text-align:center;margin:auto;padding:18px 10px;}',
+      '.wc-typing{font-size:11.5px;color:#8fd8f5;padding:2px 14px 4px;min-height:20px;flex:0 0 auto;}',
+      '.wc-err{font-size:12px;color:#ffb4ab;background:rgba(180,40,40,.2);padding:5px 12px;flex:0 0 auto;}',
+      '.wc-authbar{font-size:12.5px;color:#8fd8f5;background:rgba(0,164,220,.13);padding:8px 12px;border-top:1px solid rgba(0,164,220,.22);flex:0 0 auto;text-align:center;}',
+      '.wc-form{display:flex;align-items:flex-end;gap:8px;padding:9px 10px;border-top:1px solid rgba(255,255,255,.09);background:rgba(255,255,255,.035);flex:0 0 auto;margin:0;}',
+      '.wc-input{flex:1 1 auto;min-width:0;background:rgba(0,0,0,.32);border:1px solid rgba(255,255,255,.15);color:#f0f3f8;border-radius:10px;padding:9px 12px;font:13.5px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;outline:none;resize:none;max-height:120px;min-height:40px;box-shadow:none;margin:0;display:block;}',
+      '.wc-input:focus{border-color:#00a4dc;}',
+      '.wc-input::placeholder{color:#7e889a;}',
+      '.wc-send{flex:0 0 auto;width:40px;height:40px;border-radius:10px;border:0;background:#00a4dc;color:#fff;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;transition:background .15s;}',
+      '.wc-send:hover{background:#18b6ec;}',
+      '.wc-send:disabled{opacity:.55;cursor:default;}',
+
+      /* Overlay launcher */
+      '.wc-launcher{position:fixed;right:16px;bottom:84px;z-index:2147483100;display:inline-flex;align-items:center;gap:7px;',
+      'background:rgba(20,24,32,.86);color:#eef1f6;border:1px solid rgba(255,255,255,.18);border-radius:24px;padding:8px 13px 8px 11px;',
+      'font:600 12.5px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;cursor:pointer;box-shadow:0 4px 18px rgba(0,0,0,.38);',
+      'opacity:.72;transition:opacity .2s,background .2s;user-select:none;outline:none;line-height:1.2;height:auto;margin:0;}',
+      '.wc-launcher:hover{opacity:1;background:rgba(28,34,46,.97);color:#fff;}',
+      '.wc-launcher.open{opacity:1;background:rgba(0,164,220,.94);border-color:rgba(255,255,255,.25);color:#fff;}',
+      '.wc-launcher-ico{display:inline-flex;align-items:center;}',
+      '.wc-badge{background:#00a4dc;color:#fff;border-radius:11px;padding:1px 7px;font-size:11px;min-width:20px;text-align:center;display:none;font-weight:700;}',
+      '.wc-launcher:not(.open) .wc-badge.has-unread{background:#ff5252;box-shadow:0 0 0 2px rgba(20,24,32,.9);}',
+      '.wc-launcher.open .wc-badge{display:none!important;}',
+
+      /* Overlay panel wrapper */
+      '.wc-panel-wrap{position:fixed;right:16px;bottom:132px;width:min(372px,calc(100vw - 24px));height:min(510px,calc(100dvh - 160px));',
+      'z-index:2147483101;display:none;flex-direction:column;}',
+      '.wc-panel-wrap.open{display:flex;}',
+
+      /* Header button in Jellyfin top bar */
+      '.wc-header-btn{position:relative!important;}',
+      '.wc-hbadge{position:absolute;top:4px;right:4px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:#ff5252;color:#fff;font-size:10px;font-weight:700;line-height:16px;text-align:center;pointer-events:none;}',
+
+      /* Inline chat on plugin page */
+      '.wc-inline-wrap{height:min(560px,68vh);min-height:340px;width:100%;margin:0 auto 18px auto;max-width:980px;}',
+      '.wc-inline-wrap .wc-box{box-shadow:0 6px 24px rgba(0,0,0,.25);}',
+
+      /* Full page (standalone) */
+      '.wc-fullpage-wrap{flex:1 1 auto;min-height:0;width:100%;max-width:1100px;margin:0 auto;display:flex;flex-direction:column;}',
+
+      '@media (max-width:640px){',
+      '.wc-launcher{bottom:76px;right:12px;padding:8px 11px;}',
+      '.wc-launcher-txt{display:none;}',
+      '.wc-panel-wrap{right:8px;left:8px;width:auto;bottom:120px;height:min(62dvh,calc(100dvh - 140px));}',
+      '}'
+    ].join('');
+    (document.head || document.documentElement).appendChild(st);
+  }
+
+  function uuidTail() {
+    return Math.random().toString(36).slice(2, 7);
+  }
+
+  function safeGet(k) {
+    try { return window.localStorage.getItem(k); } catch (e) { return null; }
+  }
+  function safeSet(k, v) {
+    try { window.localStorage.setItem(k, v); } catch (e) {}
+  }
+  function safeSessionGet(k) {
+    try { return window.sessionStorage.getItem(k); } catch (e) { return null; }
+  }
+
+  function getBaseCid() {
+    var c = safeGet('watchchat_cid');
+    if (!c || !/^[A-Za-z0-9_-]{4,48}$/.test(c)) {
+      c = 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+      safeSet('watchchat_cid', c);
+    }
+    return c;
+  }
+
+  function defaultNick() {
+    var n = safeGet('watchchat_nick');
+    if (n && n.trim()) return n.trim().slice(0, 24);
+    n = t('guest') + '-' + Math.floor(100 + Math.random() * 900);
+    safeSet('watchchat_nick', n);
+    return n;
+  }
+
+  function getJfToken() {
+    try {
+      if (window.ApiClient && typeof window.ApiClient.accessToken === 'function') {
+        var t = window.ApiClient.accessToken();
+        if (t) return t;
+      }
+    } catch (e) {}
+    try {
+      if (window.ApiClient && window.ApiClient._serverInfo && window.ApiClient._serverInfo.AccessToken) {
+        return window.ApiClient._serverInfo.AccessToken;
+      }
+    } catch (e) {}
+    // Standalone /WatchChat/ page runs outside the SPA and has no window.ApiClient:
+    // read the saved Jellyfin credentials from storage (sessionStorage when "Remember Me" is off).
+    try {
+      var raw = safeGet('jellyfin_credentials') || safeSessionGet('jellyfin_credentials');
+      if (raw) {
+        var obj = JSON.parse(raw);
+        var srvs = (obj && obj.Servers) || [];
+        var fallback = null;
+        for (var i = 0; i < srvs.length; i++) {
+          var s = srvs[i];
+          if (!s || !s.AccessToken) continue;
+          if (!fallback) fallback = s.AccessToken;
+          var addrs = [s.ManualAddress, s.LocalAddress, s.Url];
+          for (var j = 0; j < addrs.length; j++) {
+            if (!addrs[j]) continue;
+            try {
+              var u = new URL(addrs[j], window.location.origin);
+              if (u.host === window.location.host) return s.AccessToken;
+            } catch (e2) {}
+          }
+        }
+        if (fallback) return fallback;
+      }
+    } catch (e3) {}
+    return null;
+  }
+
+  function buildHeaders(extra) {
+    var h = extra || {};
+    h['X-WatchChat-Lang'] = currentLang();
+    var tok = getJfToken();
+    if (tok) {
+      h['Authorization'] = 'MediaBrowser Token="' + tok + '"';
+      h['X-Emby-Token'] = tok;
+    }
+    return h;
+  }
+
+  function abortableSleep(ms, signal) {
+    return new Promise(function (resolve) {
+      if (signal && signal.aborted) { resolve(); return; }
+      var timer = setTimeout(done, ms);
+      function done() {
+        clearTimeout(timer);
+        if (signal) signal.removeEventListener('abort', done);
+        resolve();
+      }
+      if (signal) signal.addEventListener('abort', done, { once: true });
+    });
+  }
+
+  function createClient(handlers) {
+    var cid = getBaseCid();
+    var nick = defaultNick();
+    var jfUser = null;
+    var isAdmin = false;
+    var lastId = 0;
+    var epoch = 0;
+    var started = false;
+    var stopped = false;
+    var paused = false;
+    var initialized = false;
+    var runId = 0;
+    var ctrl = null;
+    var seen = [];
+    var seenSet = {};
+    var lastTypingSent = 0;
+    var typingTimer = null;
+    var authBlocked = false;
+
+    function effectiveNick() {
+      return jfUser || nick;
+    }
+
+    function setAuthBlocked(blocked) {
+      authBlocked = blocked;
+      if (handlers.onAuthRequired) handlers.onAuthRequired(!!blocked);
+    }
+
+    function markSeen(id) {
+      if (seenSet[id]) return false;
+      seenSet[id] = true;
+      seen.push(id);
+      if (seen.length > 800) {
+        var old = seen.splice(0, 400);
+        for (var i = 0; i < old.length; i++) delete seenSet[old[i]];
+      }
+      return true;
+    }
+
+    function applyMeta(d) {
+      if (typeof d.online === 'number' && handlers.onPresence) handlers.onPresence(d.online);
+      if (handlers.onTyping && d.typing) handlers.onTyping(d.typing);
+      if (handlers.onStatus) handlers.onStatus('online');
+      var newJf = d.user || null;
+      if (newJf !== jfUser) {
+        jfUser = newJf;
+        if (handlers.onUser) handlers.onUser(jfUser);
+      }
+      var newAdmin = !!d.admin;
+      if (newAdmin !== isAdmin) {
+        isAdmin = newAdmin;
+        if (handlers.onAdmin) handlers.onAdmin(isAdmin);
+      }
+    }
+
+    function handleSnapshot(d, replaceAll) {
+      if (authBlocked) setAuthBlocked(false);
+      applyMeta(d);
+      var list = (d.messages || []).slice().sort(function (a, b) { return a.id - b.id; });
+      if (replaceAll) {
+        seen = [];
+        seenSet = {};
+        for (var i = 0; i < list.length; i++) markSeen(list[i].id);
+        if (handlers.onReplaceHistory) handlers.onReplaceHistory(list);
+      } else {
+        for (var j = 0; j < list.length; j++) {
+          if (markSeen(list[j].id) && handlers.onMessage) handlers.onMessage(list[j]);
+        }
+      }
+      if (typeof d.last_id === 'number' && d.last_id > lastId) lastId = d.last_id;
+      if (typeof d.epoch === 'number') epoch = d.epoch;
+      initialized = true;
+    }
+
+    function fetchPoll(sinceParam, timeoutMs, signal) {
+      var url = BASE + '/poll?cid=' + encodeURIComponent(cid) + '&timeout=' + timeoutMs;
+      if (sinceParam !== null && sinceParam !== undefined) url += '&since=' + encodeURIComponent(sinceParam);
+      if (epoch) url += '&epoch=' + encodeURIComponent(epoch);
+      return fetch(url, {
+        method: 'GET',
+        credentials: 'same-origin',
+        cache: 'no-store',
+        headers: buildHeaders({}),
+        signal: signal
+      }).then(function (r) {
+        if (r.status === 401 || r.status === 403) {
+          var err = new Error('poll http ' + r.status);
+          err.authRequired = true;
+          throw err;
+        }
+        if (!r.ok) throw new Error('poll http ' + r.status);
+        return r.json();
+      });
+    }
+
+    function loop(myRun, initialFetch) {
+      function alive() { return myRun === runId && !stopped && !paused; }
+
+      function iterate() {
+        if (!alive()) return;
+        var signal = ctrl.signal;
+        var p;
+        if (initialFetch) {
+          initialFetch = false;
+          p = fetchPoll(null, 0, signal).then(function (d) {
+            if (alive()) handleSnapshot(d, true);
+          });
+        } else {
+          p = fetchPoll(lastId, 12000, signal).then(function (d) {
+            if (!alive()) return;
+            var epochChanged = typeof d.epoch === 'number' && epoch && d.epoch !== epoch;
+            handleSnapshot(d, epochChanged);
+          });
+        }
+
+        p.then(function () {
+          if (!alive()) return;
+          iterate();
+        }).catch(function (err) {
+          if (!alive() || (err && err.name === 'AbortError')) return;
+          if (err && err.authRequired) {
+            setAuthBlocked(true);
+            if (handlers.onStatus) handlers.onStatus('reconnecting');
+            abortableSleep(15000, ctrl ? ctrl.signal : null).then(function () {
+              if (alive()) iterate();
+            });
+            return;
+          }
+          fails++;
+          if (handlers.onStatus) handlers.onStatus('reconnecting');
+          var delay = Math.min(20000, 1200 * Math.pow(1.6, Math.min(fails, 5)));
+          abortableSleep(delay, ctrl ? ctrl.signal : null).then(function () {
+            if (alive()) iterate();
+          });
+        });
+      }
+
+      var fails = 0;
+      iterate();
+    }
+
+    var lastToken = getJfToken();
+    var authTimer = null;
+
+    function quickRefreshAuthAndLoop() {
+      if (stopped || paused) return;
+      runId++;
+      var myRun = runId;
+      if (ctrl) { try { ctrl.abort(); } catch (e) {} }
+      ctrl = new AbortController();
+      var signal = ctrl.signal;
+      if (handlers.onStatus) handlers.onStatus('reconnecting');
+      fetchPoll(null, 0, signal).then(function (d) {
+        if (myRun !== runId || stopped || paused) return;
+        handleSnapshot(d, true);
+        loop(myRun, false);
+      }).catch(function (err) {
+        if (myRun !== runId || stopped || paused || (err && err.name === 'AbortError')) return;
+        if (err && err.authRequired) setAuthBlocked(true);
+        loop(myRun, false);
+      });
+    }
+
+    function checkAuthChanged() {
+      if (stopped || paused) return;
+      var t = getJfToken();
+      if (t !== lastToken) {
+        lastToken = t;
+        quickRefreshAuthAndLoop();
+      }
+    }
+
+    function startAuthWatcher() {
+      if (authTimer) return;
+      authTimer = setInterval(checkAuthChanged, 1000);
+    }
+
+    function stopAuthWatcher() {
+      if (authTimer) { clearInterval(authTimer); authTimer = null; }
+    }
+
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', function () {
+        if (!document.hidden) checkAuthChanged();
+      });
+      window.addEventListener('focus', function () { checkAuthChanged(); });
+    }
+
+    function start() {
+      if (started && !paused) return;
+      stopped = false;
+      paused = false;
+      started = true;
+      lastToken = getJfToken();
+      runId++;
+      startAuthWatcher();
+      if (ctrl) { try { ctrl.abort(); } catch (e) {} }
+      ctrl = new AbortController();
+      if (handlers.onStatus) handlers.onStatus('reconnecting');
+      loop(runId, !initialized);
+    }
+
+    function resume() {
+      if (!started) { start(); return; }
+      if (!paused) return;
+      paused = false;
+      stopped = false;
+      lastToken = getJfToken();
+      startAuthWatcher();
+      runId++;
+      var myRun = runId;
+      if (ctrl) { try { ctrl.abort(); } catch (e) {} }
+      ctrl = new AbortController();
+      var hadHistory = initialized;
+      var signal = ctrl.signal;
+      fetchPoll(hadHistory ? lastId : null, 0, signal).then(function (d) {
+        if (myRun !== runId || stopped || paused) return;
+        var epochChanged = typeof d.epoch === 'number' && epoch && d.epoch !== epoch;
+        handleSnapshot(d, !hadHistory || epochChanged);
+        loop(myRun, false);
+      }).catch(function (err) {
+        if (myRun !== runId || stopped || paused) return;
+        if (err && err.authRequired) setAuthBlocked(true);
+        loop(myRun, false);
+      });
+    }
+
+    function pause() {
+      paused = true;
+      runId++;
+      if (typingTimer) { clearTimeout(typingTimer); typingTimer = null; }
+      stopAuthWatcher();
+      if (ctrl) { try { ctrl.abort(); } catch (e) {} }
+      ctrl = null;
+    }
+
+    function stop() {
+      stopped = true;
+      started = false;
+      paused = false;
+      runId++;
+      if (typingTimer) { clearTimeout(typingTimer); typingTimer = null; }
+      stopAuthWatcher();
+      if (ctrl) { try { ctrl.abort(); } catch (e) {} }
+      ctrl = null;
+    }
+
+    function send(text) {
+      text = (text || '').trim();
+      if (!text) return Promise.resolve({ ok: false, code: 'empty', error: t('err_empty') });
+      return fetch(BASE + '/send', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: buildHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ cid: cid, nick: nick, text: text })
+      }).then(function (r) {
+        return r.json().catch(function () { return null; }).then(function (d) {
+          if (r.status === 401 || r.status === 403 || (d && d.code === 'auth_required')) {
+            setAuthBlocked(true);
+            return { ok: false, code: 'auth_required', error: t('err_auth_required') };
+          }
+          if (!r.ok && !d) throw new Error('send http ' + r.status);
+          return d || { ok: false };
+        });
+      }).then(function (d) {
+        if (d && d.ok && d.message) {
+          if (typingTimer) { clearTimeout(typingTimer); typingTimer = null; }
+          lastTypingSent = Date.now();
+          if (markSeen(d.message.id) && handlers.onMessage) handlers.onMessage(d.message);
+          return { ok: true };
+        }
+        var code = d && d.code;
+        var localized = code ? t('err_' + code) : null;
+        var errMsg = (localized && localized !== 'err_' + code) ? localized : ((d && d.error) || t('sendFailed'));
+        return { ok: false, code: code || null, error: errMsg };
+      });
+    }
+
+    function setNick(n) {
+      if (jfUser) return;
+      n = (n || '').trim().slice(0, 24);
+      if (!n) n = t('guest');
+      nick = n;
+      safeSet('watchchat_nick', n);
+    }
+
+    function sendTypingNow() {
+      if (authBlocked) return;
+      fetch(BASE + '/typing', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: buildHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ cid: cid, nick: effectiveNick() })
+      }).catch(function () {});
+    }
+
+    function typing() {
+      var now = Date.now();
+      var elapsed = now - lastTypingSent;
+      if (elapsed >= 2500) {
+        lastTypingSent = now;
+        sendTypingNow();
+      } else if (!typingTimer) {
+        typingTimer = setTimeout(function () {
+          typingTimer = null;
+          if (stopped || paused) return;
+          lastTypingSent = Date.now();
+          sendTypingNow();
+        }, Math.max(50, 2500 - elapsed));
+      }
+    }
+
+    function clearHistory() {
+      return fetch(BASE + '/clear', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: buildHeaders({ 'Content-Type': 'application/json' }),
+        body: '{}'
+      }).then(function (r) { return r.ok; }).catch(function () { return false; });
+    }
+
+    return {
+      start: start,
+      resume: resume,
+      pause: pause,
+      stop: stop,
+      send: send,
+      setNick: setNick,
+      typing: typing,
+      clearHistory: clearHistory,
+      effectiveNick: effectiveNick,
+      getNick: function () { return nick; },
+      getJfUser: function () { return jfUser; }
+    };
+  }
+
+  function nearBottom(el) {
+    return el.scrollHeight - el.scrollTop - el.clientHeight < 90;
+  }
+
+  var COLORS = ['#7dd3fc', '#f9a8d4', '#a7f3d0', '#fcd34d', '#c4b5fd', '#fca5a5', '#fdba74', '#99f6e4', '#bef264', '#93c5fd'];
+  function nickColor(nick) {
+    var h = 0;
+    for (var i = 0; i < nick.length; i++) h = ((h << 5) - h + nick.charCodeAt(i)) | 0;
+    return COLORS[Math.abs(h) % COLORS.length];
+  }
+
+  function fmtTime(ts) {
+    var d = new Date(ts * 1000);
+    var h = String(d.getHours()).padStart(2, '0');
+    var m = String(d.getMinutes()).padStart(2, '0');
+    return h + ':' + m;
+  }
+
+  function appendRichText(container, text) {
+    var re = /(https?:\/\/[^\s<>"']+)/g;
+    var last = 0, m;
+    while ((m = re.exec(text)) !== null) {
+      if (m.index > last) container.appendChild(document.createTextNode(text.slice(last, m.index)));
+      var a = document.createElement('a');
+      a.href = m[1];
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      a.textContent = m[1];
+      a.addEventListener('click', function (e) { e.stopPropagation(); });
+      container.appendChild(a);
+      last = m.index + m[1].length;
+    }
+    if (last < text.length) container.appendChild(document.createTextNode(text.slice(last)));
+  }
+
+  function buildMessageNode(m, selfNick) {
+    var isOwn = (m.nick === selfNick) || (m.self === true);
+    var wrap = document.createElement('div');
+    wrap.className = 'wc-m' + (isOwn ? ' wc-own' : '');
+    wrap.setAttribute('data-mid', String(m.id));
+    wrap.setAttribute('data-nick', m.nick || '');
+
+    var head = document.createElement('div');
+    head.className = 'wc-mh';
+    var nickEl = document.createElement('span');
+    nickEl.className = 'wc-mn';
+    nickEl.style.color = isOwn ? '#7dd8f8' : nickColor(m.nick || '');
+    nickEl.textContent = m.nick || t('guest');
+    var t = document.createElement('span');
+    t.className = 'wc-mt';
+    t.textContent = fmtTime(m.ts || (Date.now() / 1000));
+    head.appendChild(nickEl);
+    head.appendChild(t);
+
+    var body = document.createElement('div');
+    body.className = 'wc-mb';
+    appendRichText(body, m.text || '');
+
+    wrap.appendChild(head);
+    wrap.appendChild(body);
+    return wrap;
+  }
+
+  function insertSorted(root, node, id) {
+    var ch = root.children;
+    for (var i = 0; i < ch.length; i++) {
+      var cid = parseInt(ch[i].getAttribute('data-mid') || '0', 10);
+      if (cid > 0 && cid > id) {
+        root.insertBefore(node, ch[i]);
+        return;
+      }
+    }
+    root.appendChild(node);
+  }
+
+  function blockBubbleEvents(el, onEscape) {
+    var types = ['keydown', 'keyup', 'keypress', 'click', 'dblclick', 'mousedown', 'mouseup', 'pointerdown', 'pointerup', 'touchstart', 'touchend', 'contextmenu'];
+    types.forEach(function (type) {
+      el.addEventListener(type, function (e) {
+        if (type === 'keydown' && e.key === 'Escape') {
+          e.preventDefault();
+          e.stopPropagation();
+          if (onEscape) onEscape(e);
+          return;
+        }
+        e.stopPropagation();
+      }, false);
+    });
+  }
+
+  // Build the shared chat UI inside a container element. Returns controller handle.
+  function createChatBox(container, mode, extraCallbacks) {
+    ensureStyle();
+    container.innerHTML = '';
+
+    var root = document.createElement('div');
+    root.className = 'wc-root wc-mode-' + mode;
+    root.style.cssText = 'width:100%;height:100%;display:flex;flex-direction:column;';
+
+    var box = document.createElement('div');
+    box.className = 'wc-box' + (mode === 'fullpage' ? ' wc-full' : '');
+    box.style.flex = '1 1 auto';
+    box.style.minHeight = '0';
+    box.innerHTML = [
+      '<div class="wc-head">',
+      '  <div class="wc-title"><span class="wc-title-ico">' + SVG.chat + '</span><span class="wc-title-text"></span><span class="wc-dot"></span><span class="wc-online"></span></div>',
+      '  <div class="wc-actions">',
+      (mode !== 'fullpage' ? '    <a class="wc-btn wc-act-open" href="/WatchChat/" target="_blank" rel="noopener">' + SVG.open + '</a>' : ''),
+      '    <button class="wc-btn wc-act-clear" type="button" style="display:none">' + SVG.trash + '</button>',
+      (mode === 'overlay' ? '    <button class="wc-btn wc-act-min" type="button">' + SVG.min + '</button>' : ''),
+      '  </div>',
+      '</div>',
+      '<div class="wc-nickrow"><span class="wc-nicklabel"></span><input class="wc-nick" type="text" maxlength="24" autocomplete="off" spellcheck="false"><span class="wc-lockhint" style="display:none">Jellyfin</span></div>',
+      '<div class="wc-msgs"><div class="wc-empty"></div></div>',
+      '<div class="wc-typing" style="display:none"></div>',
+      '<div class="wc-err" style="display:none"></div>',
+      '<div class="wc-authbar" style="display:none"></div>',
+      '<form class="wc-form" autocomplete="off">',
+      '  <textarea class="wc-input" rows="1" maxlength="1000" spellcheck="true"></textarea>',
+      '  <button class="wc-send" type="submit">' + SVG.send + '</button>',
+      '</form>'
+    ].join('');
+
+    root.appendChild(box);
+    container.appendChild(root);
+
+    var dot = box.querySelector('.wc-dot');
+    var onlineEl = box.querySelector('.wc-online');
+    var nickInput = box.querySelector('.wc-nick');
+    var lockHint = box.querySelector('.wc-lockhint');
+    var msgsEl = box.querySelector('.wc-msgs');
+    var typingEl = box.querySelector('.wc-typing');
+    var errEl = box.querySelector('.wc-err');
+    var authBar = box.querySelector('.wc-authbar');
+    var form = box.querySelector('.wc-form');
+    var input = box.querySelector('.wc-input');
+    var sendBtn = box.querySelector('.wc-send');
+    var clearBtn = box.querySelector('.wc-act-clear');
+    var minBtn = box.querySelector('.wc-act-min');
+    var openLink = box.querySelector('.wc-act-open');
+    var titleText = box.querySelector('.wc-title-text');
+    var nickLabel = box.querySelector('.wc-nicklabel');
+
+    nickInput.value = defaultNick();
+    var selfNick = nickInput.value;
+    var isAuthBlocked = false;
+    var lastTypingNames = [];
+    var lastOnlineCount = null;
+
+    function emptyLabel() {
+      return isAuthBlocked ? t('authRequiredBanner') : t('emptyChat');
+    }
+
+    function renderTypingLine() {
+      if (lastTypingNames && lastTypingNames.length) {
+        var txt = lastTypingNames.slice(0, 3).join(', ');
+        typingEl.textContent = txt + (lastTypingNames.length === 1 ? t('typingOne') : t('typingMany'));
+        typingEl.style.display = isAuthBlocked ? 'none' : 'block';
+      } else {
+        typingEl.textContent = '';
+        typingEl.style.display = 'none';
+      }
+    }
+
+    function applyTexts() {
+      titleText.textContent = t('chat');
+      if (openLink) openLink.title = t('openInTab');
+      if (clearBtn) clearBtn.title = t('clearTitle');
+      if (minBtn) minBtn.title = t('minimize');
+      nickLabel.textContent = t('nameLabel');
+      lockHint.title = t('nickFromProfile');
+      sendBtn.title = t('sendTitle');
+      input.placeholder = isAuthBlocked ? t('authRequiredPlaceholder') : t('inputPlaceholder');
+      var emp = msgsEl.querySelector('.wc-empty');
+      if (emp) emp.textContent = emptyLabel();
+      if (lastOnlineCount !== null) onlineEl.textContent = '· ' + lastOnlineCount + t('onlineSuffix');
+      renderTypingLine();
+    }
+    applyTexts();
+    boxRefreshers.push(applyTexts);
+
+    function refreshOwnBubbles() {
+      var all = msgsEl.querySelectorAll('.wc-m');
+      for (var i = 0; i < all.length; i++) {
+        var n = all[i].getAttribute('data-nick') || '';
+        all[i].classList.toggle('wc-own', !!selfNick && n === selfNick);
+      }
+    }
+
+    if (openLink) openLink.addEventListener('click', function (e) { e.stopPropagation(); });
+    if (minBtn) minBtn.addEventListener('click', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (extraCallbacks && extraCallbacks.onMinimize) extraCallbacks.onMinimize();
+    });
+
+    var errTimer = null;
+    function showError(msg) {
+      if (!msg) return;
+      errEl.textContent = msg;
+      errEl.style.display = 'block';
+      clearTimeout(errTimer);
+      errTimer = setTimeout(function () { errEl.style.display = 'none'; }, 5000);
+    }
+
+    function clearEmpty() {
+      var emp = msgsEl.querySelector('.wc-empty');
+      if (emp && emp.parentNode) emp.parentNode.removeChild(emp);
+    }
+
+    function renderHistory(items) {
+      msgsEl.innerHTML = '';
+      var emp = document.createElement('div');
+      emp.className = 'wc-empty';
+      emp.textContent = emptyLabel();
+      msgsEl.appendChild(emp);
+      for (var i = 0; i < items.length; i++) {
+        insertSorted(msgsEl, buildMessageNode(items[i], selfNick), items[i].id);
+      }
+      if (items.length) clearEmpty();
+      msgsEl.scrollTop = msgsEl.scrollHeight;
+    }
+
+    function appendMessage(m) {
+      var stick = nearBottom(msgsEl);
+      insertSorted(msgsEl, buildMessageNode(m, selfNick), m.id);
+      clearEmpty();
+      if (stick) msgsEl.scrollTop = msgsEl.scrollHeight;
+      if (extraCallbacks && extraCallbacks.onIncoming) extraCallbacks.onIncoming(m);
+      // Trim DOM to a reasonable cap so days-long sessions stay fast.
+      while (msgsEl.querySelectorAll('.wc-m').length > 400) {
+        var firstM = msgsEl.querySelector('.wc-m');
+        if (!firstM) break;
+        firstM.parentNode.removeChild(firstM);
+      }
+    }
+
+    function autoresize() {
+      input.style.height = 'auto';
+      input.style.height = Math.min(120, Math.max(40, input.scrollHeight)) + 'px';
+    }
+
+    input.addEventListener('input', function () {
+      autoresize();
+      client.typing();
+    });
+    input.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+        e.preventDefault();
+        e.stopPropagation();
+        submitForm();
+      }
+    });
+    // Avoid player shortcuts even for keys pressed while textarea focused.
+    input.addEventListener('keypress', function (e) { e.stopPropagation(); });
+
+    function submitForm() {
+      var text = input.value.trim();
+      if (!text) return;
+      client.setNick(nickInput.value);
+      selfNick = client.effectiveNick();
+      sendBtn.disabled = true;
+      client.send(text).then(function (res) {
+        sendBtn.disabled = false;
+        if (res && res.ok) {
+          input.value = '';
+          autoresize();
+        } else {
+          showError((res && res.error) || t('sendFailed'));
+        }
+        if (!isAuthBlocked && (mode !== 'overlay' || (extraCallbacks && extraCallbacks.isOverlayOpen && extraCallbacks.isOverlayOpen()))) input.focus();
+      }).catch(function () {
+        sendBtn.disabled = isAuthBlocked;
+        showError(t('connErrorSend'));
+      });
+    }
+
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      submitForm();
+    });
+
+    if (clearBtn) clearBtn.addEventListener('click', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (!window.confirm(t('confirmClear'))) return;
+      client.clearHistory().then(function (ok) {
+        if (!ok) showError(t('clearFailed'));
+      });
+    });
+
+    var client = createClient({
+      onReplaceHistory: function (items) {
+        selfNick = client.effectiveNick();
+        renderHistory(items);
+      },
+      onMessage: function (m) {
+        appendMessage(m);
+      },
+      onPresence: function (n) {
+        lastOnlineCount = n;
+        onlineEl.textContent = '· ' + n + t('onlineSuffix');
+      },
+      onTyping: function (names) {
+        lastTypingNames = names || [];
+        renderTypingLine();
+      },
+      onAuthRequired: function (blocked) {
+        isAuthBlocked = !!blocked;
+        authBar.style.display = isAuthBlocked ? 'block' : 'none';
+        authBar.textContent = t('authRequiredBanner');
+        input.disabled = isAuthBlocked;
+        sendBtn.disabled = isAuthBlocked;
+        input.placeholder = isAuthBlocked ? t('authRequiredPlaceholder') : t('inputPlaceholder');
+        var emp = msgsEl.querySelector('.wc-empty');
+        if (emp) emp.textContent = emptyLabel();
+        renderTypingLine();
+      },
+      onStatus: function (s) {
+        dot.className = 'wc-dot ' + (s === 'online' ? 'online' : 'reconnecting');
+      },
+      onUser: function (u) {
+        if (u) {
+          nickInput.value = u;
+          nickInput.readOnly = true;
+          lockHint.style.display = 'inline-block';
+          selfNick = u;
+        } else {
+          nickInput.readOnly = false;
+          lockHint.style.display = 'none';
+          nickInput.value = client.getNick() || defaultNick();
+          selfNick = nickInput.value;
+        }
+        refreshOwnBubbles();
+      },
+      onAdmin: function (isAdmin) {
+        clearBtn.style.display = isAdmin ? 'inline-flex' : 'none';
+      }
+    });
+
+    blockBubbleEvents(box, function () {
+      if (document.activeElement === input || document.activeElement === nickInput) {
+        input.blur();
+        nickInput.blur();
+      } else if (extraCallbacks && extraCallbacks.onEscape) {
+        extraCallbacks.onEscape();
+      }
+    });
+
+    nickInput.addEventListener('input', function () { client.typing(); });
+    nickInput.addEventListener('change', function () { client.setNick(nickInput.value); });
+
+    var started = false;
+    return {
+      start: function () {
+        if (started) { client.resume(); return; }
+        started = true;
+        client.start();
+      },
+      resume: function () { client.resume(); },
+      pause: function () { client.pause(); },
+      destroy: function () {
+        client.stop();
+        var idx = boxRefreshers.indexOf(applyTexts);
+        if (idx !== -1) boxRefreshers.splice(idx, 1);
+        if (root.parentNode) root.parentNode.removeChild(root);
+      },
+      focusInput: function () {
+        try { input.focus({ preventScroll: true }); } catch (e) { input.focus(); }
+      },
+      inputEl: input,
+      resetUnreadVisual: function () {}
+    };
+  }
+
+  // Overlay widget (singleton)
+  function mountOverlay() {
+    if (document.getElementById('wc-overlay-launcher')) return;
+
+    var launcher = document.createElement('button');
+    launcher.id = 'wc-overlay-launcher';
+    launcher.className = 'wc-launcher';
+    launcher.type = 'button';
+    launcher.title = t('launcherTitle');
+    launcher.setAttribute('aria-label', t('launcherAria'));
+    launcher.innerHTML = '<span class="wc-launcher-ico">' + SVG.chat + '</span><span class="wc-launcher-txt">' + t('chat') + '</span><span class="wc-badge">0</span>';
+
+    var panelWrap = document.createElement('div');
+    panelWrap.className = 'wc-panel-wrap wc-root';
+    panelWrap.id = 'wc-overlay-panel';
+
+    var unread = 0;
+    var isOpen = false;
+    var boxApi = null;
+    var suppressAutoScrollUnread = false;
+
+    var badge = launcher.querySelector('.wc-badge');
+
+    function mountToFullscreen() {
+      var fs = document.fullscreenElement || document.webkitFullscreenElement || null;
+      var parent = (fs && fs.nodeType === 1) ? fs : document.body;
+      if (!parent) return;
+      if (panelWrap.parentNode !== parent) {
+        parent.appendChild(panelWrap);
+        parent.appendChild(launcher);
+      }
+    }
+
+    function updateBadges() {
+      var show = unread > 0 && !isOpen;
+      if (show) {
+        badge.textContent = unread > 99 ? '99+' : String(unread);
+        badge.style.display = 'inline-block';
+        badge.classList.add('has-unread');
+      } else {
+        badge.style.display = 'none';
+        badge.classList.remove('has-unread');
+      }
+      var hbs = document.querySelectorAll('.wc-hbadge');
+      for (var i = 0; i < hbs.length; i++) {
+        if (show) {
+          hbs[i].textContent = unread > 99 ? '99+' : String(unread);
+          hbs[i].style.display = 'block';
+        } else {
+          hbs[i].style.display = 'none';
+        }
+      }
+    }
+
+    function ensureMountedAndStarted() {
+      mountToFullscreen();
+      if (!boxApi) {
+        boxApi = createChatBox(panelWrap, 'overlay', {
+          onMinimize: function () { setOpen(false); },
+          onEscape: function () { setOpen(false); },
+          isOverlayOpen: function () { return isOpen; },
+          onIncoming: function (m) {
+            if (!isOpen) {
+              unread++;
+              updateBadges();
+            }
+          }
+        });
+      }
+      boxApi.start();
+    }
+
+    function setOpen(open) {
+      ensureMountedAndStarted();
+      isOpen = !!open;
+      panelWrap.classList.toggle('open', isOpen);
+      launcher.classList.toggle('open', isOpen);
+      if (isOpen) {
+        unread = 0;
+        updateBadges();
+        mountToFullscreen();
+        var sc = panelWrap.querySelector('.wc-msgs');
+        if (sc) setTimeout(function () { sc.scrollTop = sc.scrollHeight; }, 20);
+        setTimeout(function () { boxApi.focusInput(); }, 60);
+      } else {
+        var act = document.activeElement;
+        if (act && panelWrap.contains(act) && act.blur) act.blur();
+      }
+      updateBadges();
+    }
+
+    mountToFullscreen();
+    // Start polling quietly in background right away so unread counter works even with chat closed.
+    ensureMountedAndStarted();
+    document.addEventListener('fullscreenchange', mountToFullscreen);
+    document.addEventListener('webkitfullscreenchange', mountToFullscreen);
+
+    launcher.addEventListener('click', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      setOpen(!isOpen);
+    });
+    ['mousedown', 'mouseup', 'dblclick', 'pointerdown', 'pointerup', 'touchstart'].forEach(function (t) {
+      launcher.addEventListener(t, function (e) { e.stopPropagation(); }, false);
+    });
+
+    // Native top-bar button injection into Jellyfin's MUI AppBar (Jellyfin 12) and legacy .headerRight.
+    function bindHeaderBtnEvents(btn) {
+      btn.addEventListener('click', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        setOpen(!isOpen);
+      });
+      ['mousedown', 'pointerdown', 'dblclick'].forEach(function (t) {
+        btn.addEventListener(t, function (e) { e.stopPropagation(); }, false);
+      });
+    }
+
+    var MUI_CHAT_SVG = '<svg class="MuiSvgIcon-root MuiSvgIcon-fontSizeMedium" focusable="false" aria-hidden="true" viewBox="0 0 24 24" width="24" height="24"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z" fill="currentColor"></path></svg>';
+
+    function ensureHeaderButton() {
+      try {
+        var headers = document.querySelectorAll('header.MuiAppBar-root, header[class*="MuiAppBar-root"]');
+        if (headers.length === 0) {
+          // Legacy Jellyfin header (only when MUI AppBar layout is not present)
+          var hrs = document.querySelectorAll('.skinHeader .headerRight');
+          for (var i = 0; i < hrs.length; i++) {
+            var hr = hrs[i];
+            if (!hr.querySelector('.wc-header-btn')) {
+              var btn = document.createElement('button');
+              btn.type = 'button';
+              btn.setAttribute('is', 'paper-icon-button-light');
+              btn.className = 'headerButton headerButtonRight wc-header-btn paper-icon-button-light';
+              btn.title = t('launcherTitle');
+              btn.setAttribute('aria-label', t('chat'));
+              btn.innerHTML = '<span class="material-icons" aria-hidden="true">chat</span><span class="wc-hbadge" style="display:none"></span>';
+              bindHeaderBtnEvents(btn);
+              hr.insertBefore(btn, hr.firstChild);
+            }
+          }
+        } else {
+          // Clean up any legacy buttons if layout switched to MUI
+          var legacyBtns = document.querySelectorAll('.skinHeader .wc-header-btn');
+          for (var lb = 0; lb < legacyBtns.length; lb++) {
+            if (legacyBtns[lb].parentNode) legacyBtns[lb].parentNode.removeChild(legacyBtns[lb]);
+          }
+        }
+
+        // Jellyfin 12 React/MUI AppBar
+        for (var h = 0; h < headers.length; h++) {
+          var hdr = headers[h];
+          if (hdr.querySelector('.wc-header-btn')) continue;
+          var tb = hdr.querySelector('.MuiToolbar-root') || hdr;
+          var template = tb.querySelector('button[aria-label="Cast to Device"], button[aria-label="SyncPlay"]') || hdr.querySelector('button.MuiIconButton-root');
+          var mbtn;
+          if (template) {
+            mbtn = template.cloneNode(false);
+          } else {
+            mbtn = document.createElement('button');
+            mbtn.className = 'MuiButtonBase-root MuiIconButton-root MuiIconButton-colorInherit MuiIconButton-sizeLarge';
+          }
+          mbtn.className = (mbtn.className || '') + ' wc-header-btn wc-mui-header-btn';
+          mbtn.removeAttribute('aria-controls');
+          mbtn.removeAttribute('aria-haspopup');
+          mbtn.removeAttribute('aria-expanded');
+          mbtn.removeAttribute('disabled');
+          mbtn.setAttribute('type', 'button');
+          mbtn.title = t('launcherTitle');
+          mbtn.setAttribute('aria-label', t('chat'));
+          mbtn.style.position = 'relative';
+          mbtn.innerHTML = MUI_CHAT_SVG + '<span class="wc-hbadge" style="display:none"></span>';
+          bindHeaderBtnEvents(mbtn);
+
+          var anchor = tb.querySelector('button[aria-label="SyncPlay"], button[aria-label="Cast to Device"], a[aria-label="Search"], button[aria-label="User Menu"], .MuiIconButton-root');
+          if (anchor && anchor.parentNode) {
+            anchor.parentNode.insertBefore(mbtn, anchor);
+          } else {
+            tb.appendChild(mbtn);
+          }
+        }
+        updateBadges();
+      } catch (e) {}
+    }
+
+    function isInlinePageVisible() {
+      var pages = document.querySelectorAll('.watchchat-plugin-page');
+      for (var i = 0; i < pages.length; i++) {
+        var p = pages[i];
+        if (!p.classList.contains('hide') && p.offsetParent !== null) return true;
+      }
+      return false;
+    }
+
+    setInterval(function () {
+      checkLanguageChange();
+      ensureHeaderButton();
+      manageInlinePages();
+      localizeMenuLinks();
+      var inlineVisible = isInlinePageVisible();
+      if (inlineVisible) {
+        launcher.style.display = 'none';
+        if (isOpen) setOpen(false);
+      } else {
+        launcher.style.display = '';
+      }
+    }, 1200);
+    ensureHeaderButton();
+    manageInlinePages();
+
+    // Global hotkeys: Shift+C toggles chat (outside text fields), Esc closes open overlay.
+    window.addEventListener('keydown', function (e) {
+      var t = e.target;
+      var tag = (t && t.tagName) || '';
+      var inField = (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (t && t.isContentEditable));
+
+      if (e.key === 'Escape' && isOpen && !inField && !e.ctrlKey && !e.altKey && !e.metaKey) {
+        e.preventDefault();
+        e.stopPropagation();
+        setOpen(false);
+        return;
+      }
+
+      if (!e.shiftKey || e.ctrlKey || e.altKey || e.metaKey) return;
+      if (e.code !== 'KeyC') return;
+      if (inField) return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (isInlinePageVisible()) {
+        var slot = getVisibleInlineInput();
+        if (slot) { try { slot.focus({ preventScroll: true }); } catch (err) { slot.focus(); } }
+        return;
+      }
+      setOpen(!isOpen);
+    }, true);
+
+    window.__wcOverlay = { setOpen: setOpen, isOpen: function () { return isOpen; } };
+  }
+
+  function getVisibleInlineInput() {
+    var pages = document.querySelectorAll('.watchchat-plugin-page');
+    for (var i = 0; i < pages.length; i++) {
+      if (!pages[i].classList.contains('hide')) {
+        var inp = pages[i].querySelector('.wc-input');
+        if (inp) return inp;
+      }
+    }
+    return null;
+  }
+
+  var trackedInlinePages = [];
+  var inlineObserverStarted = false;
+
+  function setupInlinePage(page) {
+    if (page._wcBound) return;
+    page._wcBound = true;
+    trackedInlinePages.push(page);
+
+    var adminBox = page.querySelector('.wc-p-admin');
+    var cbInject = page.querySelector('.wc-cfg-inject');
+    var cbAuth = page.querySelector('.wc-cfg-auth');
+    var numMax = page.querySelector('.wc-cfg-max');
+    var saveBtn = page.querySelector('.wc-p-save');
+    var statusEl = page.querySelector('.wc-p-status');
+
+    function hdrs(extra) {
+      var h = extra || { 'Accept': 'application/json' };
+      h['X-WatchChat-Lang'] = currentLang();
+      var tok = getJfToken();
+      if (tok) {
+        h['Authorization'] = 'MediaBrowser Token="' + tok + '"';
+        h['X-Emby-Token'] = tok;
+      }
+      return h;
+    }
+
+    function loadSettings() {
+      if (!adminBox) return;
+      fetch(BASE + '/settings', { credentials: 'same-origin', headers: hdrs(), cache: 'no-store' })
+        .then(function (r) { return r.json(); })
+        .then(function (s) {
+          if (s && s.isAdmin) {
+            adminBox.style.display = 'block';
+            cbInject.checked = !!s.injectIntoWebClient;
+            cbAuth.checked = !!s.requireJellyfinAuth;
+            numMax.value = s.maxHistory || 500;
+          } else {
+            adminBox.style.display = 'none';
+          }
+        })
+        .catch(function () {});
+    }
+
+    if (saveBtn) {
+      saveBtn.addEventListener('click', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        statusEl.textContent = t('saving');
+        fetch(BASE + '/settings', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: hdrs({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify({
+            injectIntoWebClient: !!cbInject.checked,
+            requireJellyfinAuth: !!cbAuth.checked,
+            maxHistory: parseInt(numMax.value, 10) || 500
+          })
+        })
+          .then(function (r) { return r.json(); })
+          .then(function (s) {
+            statusEl.textContent = (s && s.injectIntoWebClient !== undefined) ? t('saved') : t('saveFailed');
+            setTimeout(function () { statusEl.textContent = ''; }, 3500);
+          })
+          .catch(function () { statusEl.textContent = t('networkError'); });
+      });
+    }
+
+    page._wcLoadSettings = loadSettings;
+  }
+
+  function isInlinePageShown(p) {
+    if (p.classList.contains('hide')) return false;
+    if (p.style && p.style.display === 'none') return false;
+    return true;
+  }
+
+  function manageInlinePages() {
+    for (var k = trackedInlinePages.length - 1; k >= 0; k--) {
+      var tp = trackedInlinePages[k];
+      if (!document.documentElement.contains(tp)) {
+        if (tp._wcInline) { tp._wcInline.destroy(); tp._wcInline = null; }
+        trackedInlinePages.splice(k, 1);
+      }
+    }
+
+    var pages = document.querySelectorAll('.watchchat-plugin-page');
+    for (var i = 0; i < pages.length; i++) {
+      var p = pages[i];
+      setupInlinePage(p);
+      applyStaticI18n(p);
+      var slot = p.querySelector('.wc-inline-slot');
+      var shown = isInlinePageShown(p);
+      if (shown) {
+        if (!p._wcInline && slot) {
+          p._wcInline = mountInline(slot);
+          p._wcInline.start();
+          p._wcInlineShown = true;
+          if (p._wcLoadSettings) p._wcLoadSettings();
+        } else if (p._wcInline && !p._wcInlineShown) {
+          p._wcInline.resume();
+          p._wcInlineShown = true;
+          if (p._wcLoadSettings) p._wcLoadSettings();
+        }
+      } else if (p._wcInline && p._wcInlineShown) {
+        p._wcInline.pause();
+        p._wcInlineShown = false;
+      }
+    }
+
+    if (!inlineObserverStarted && typeof MutationObserver !== 'undefined' && document.documentElement) {
+      inlineObserverStarted = true;
+      var scheduled = false;
+      var mo = new MutationObserver(function () {
+        if (scheduled) return;
+        scheduled = true;
+        setTimeout(function () { scheduled = false; manageInlinePages(); }, 150);
+      });
+      mo.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style'] });
+    }
+  }
+
+  function mountInline(container) {
+    ensureStyle();
+    var wrap = document.createElement('div');
+    wrap.className = 'wc-inline-wrap';
+    container.appendChild(wrap);
+    var api = createChatBox(wrap, 'inline', {});
+    return {
+      start: function () { api.start(); },
+      resume: function () { api.resume(); },
+      pause: function () { api.pause(); },
+      destroy: function () { api.destroy(); if (wrap.parentNode) wrap.parentNode.removeChild(wrap); }
+    };
+  }
+
+  function mountFullPage(container) {
+    ensureStyle();
+    var wrap = document.createElement('div');
+    wrap.className = 'wc-fullpage-wrap';
+    container.appendChild(wrap);
+    var api = createChatBox(wrap, 'fullpage', {});
+    api.start();
+    return api;
+  }
+
+  window.WatchChat = {
+    mountOverlay: mountOverlay,
+    mountInline: mountInline,
+    mountFullPage: mountFullPage
+  };
+
+  function autoBoot() {
+    var cs = document.currentScript;
+    var manual = cs && cs.getAttribute('data-mode') === 'manual';
+    if (manual || window.WatchChatAutoMount === false) return;
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', function () { try { mountOverlay(); } catch (e) {} });
+    } else {
+      try { mountOverlay(); } catch (e) {}
+    }
+  }
+
+  refreshAllTexts();
+  autoBoot();
+})();

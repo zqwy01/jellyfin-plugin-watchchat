@@ -17,6 +17,7 @@ owner: "zqwy01"
 artifacts:
   - "Jellyfin.Plugin.WatchChat.dll"
 changelog: >
-  Draggable overlay chat: drag the panel by its header to any spot on screen (mouse or touch).
-  Position is remembered across page reloads, kept inside screen bounds on window resize/fullscreen,
-  double-click on header or side toggle button docks it back to the screen edge.
+  Compact, translucent and draggable video overlay: drag the chat panel by its header anywhere on screen
+  (mouse or touch), position is saved and kept inside screen bounds; double-click header or side button docks back to the edge.
+  Auto-collapses when focus leaves the panel or on click/tap outside it (clicks inside and Esc input blur keep it open).
+  Header controls for panel size (mini / compact / normal), background transparency (85% / 60% / 30%) and left/right docking.

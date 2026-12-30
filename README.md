@@ -21,9 +21,9 @@ Built-in shared chat for **Jellyfin 12** — right inside the web interface and 
   - on an **ultrawide screen** (e.g. 21:9) with **16:9** video it occupies the **left black bar**, never covering the picture;
   - on a **16:9 screen** it sits as a translucent column at the left edge above player controls — clear of the center of the frame, subtitles and bottom playback buttons;
   - the header side button switches **left ↔ right** for fullscreen independently of windowed mode, and dragging the header lets you place it anywhere (double-click header to re-dock on the left).
-- **Jellyfin top-bar button** (MUI AppBar in Jellyfin 12 and legacy `.headerRight`) plus a small floating circular button (`36×36`) with an unread counter badge that hides while the panel is open. While the chat page itself is open, redundant launcher buttons hide automatically.
+- **Floating chat button:** a small floating circular button (`36×36`) with an unread counter badge that hides while the panel is open (switches to the chosen screen side). No icon is injected into Jellyfin's top bar, so the header layout is never stretched or wrapped. While the chat page itself is open, redundant launcher buttons hide automatically.
 - **Automatic nickname from Jellyfin profile:** when a user is signed in to Jellyfin, the nickname is taken from their Jellyfin account and cannot be spoofed via the `nick` field (the server overrides it). Guests (only if allowed by settings) get an editable nickname.
-- **Online counter**, **"typing…" indicator** and **unread badges** (overlay button and top-bar icon).
+- **Online counter**, **"typing…" indicator** and **unread badges** (on the floating button).
 - **Persistent shared history** saved to `<config>/data/watchchat/history.json` and loaded on startup.
 - **Admin tools:** clear chat history for everyone (admin-only) and manage settings from the page.
 - **Chat page in Jellyfin:** added to the main menu (`Chat` / `Чат`) and available in the plugin dashboard; also works as a **standalone full-page chat** at `/WatchChat/`.
@@ -32,7 +32,7 @@ Built-in shared chat for **Jellyfin 12** — right inside the web interface and 
 
 | Where | URL / location |
 | --- | --- |
-| Overlay in Jellyfin web | Every page (`Shift+C`, floating button, top-bar icon) |
+| Overlay in Jellyfin web | Every page (`Shift+C` or the floating button) |
 | Plugin chat & settings page | Main menu → **Chat** / **Чат**, or Dashboard → Plugins → WatchChat (`/web/#/configurationpage?name=WatchChat`) |
 | Standalone full-screen page | `https://<your-jellyfin>/WatchChat/` |
 
@@ -84,7 +84,7 @@ Settings are available on the **Chat** page (administrators see the settings blo
 
 | Setting | Default | Description |
 | --- | --- | --- |
-| `InjectIntoWebClient` | `true` | Adds `<script defer="defer" src="/WatchChat/script.js?v=1.0.2"></script>` to Jellyfin's `jellyfin-web/index.html` so the overlay and top-bar button work on every page. The plugin re-checks and re-applies this tag every 30 seconds (useful after updating Jellyfin). Disable to remove the tag. |
+| `InjectIntoWebClient` | `true` | Adds `<script defer="defer" src="/WatchChat/script.js?v=1.0.2"></script>` to Jellyfin's `jellyfin-web/index.html` so the overlay works on every page. The plugin re-checks and re-applies this tag every 30 seconds (useful after updating Jellyfin). Disable to remove the tag. |
 | `RequireJellyfinAuth` | **`true`** | When enabled, **only users signed in to a Jellyfin profile** can read messages (`poll`), send messages (`send`) and post typing indicators (`typing`). Unauthenticated requests receive HTTP `401` (`code: "auth_required"`). If disabled, guests with access to the URL can read and write under custom nicknames. |
 | `MaxHistory` | `500` | Number of messages kept in memory and on disk (`50`–`5000`). |
 
@@ -145,7 +145,7 @@ Releases are automated by GitHub Actions (`.github/workflows/release.yml`): push
 - `src/Plugin.cs`, `src/PluginConfiguration.cs`, `src/ServiceRegistrator.cs` — Jellyfin plugin boilerplate and DI registration.
 - `src/WebIntegrationService.cs` — safe script injection/removal in `index.html`.
 - `src/Pages/configPage.html`, `src/Pages/standalone.html` — embedded HTML pages.
-- `src/Web/chat-client.js` — embedded web client (overlay, MUI header button, RU/EN localization).
+- `src/Web/chat-client.js` — embedded web client (overlay, floating launcher, RU/EN localization).
 - `manifest.json` — Jellyfin plugin repository manifest pointing to GitHub Release zips.
 
 ## License

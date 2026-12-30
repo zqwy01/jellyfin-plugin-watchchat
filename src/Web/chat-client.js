@@ -52,7 +52,7 @@
       standaloneBack: '← Вернуться в Jellyfin',
       cfgTitle: 'Чат совместного просмотра',
       cfgOpenTab: 'Открыть в отдельной вкладке ↗',
-      cfgHint: 'Общайтесь прямо во время фильма: на любом экране Jellyfin есть кнопка «Чат», а клавиши <b>Shift+C</b> открывают и сворачивают компактный полупрозрачный чат поверх видео. В <b>полноэкранном режиме</b> чат работает как на стримах YouTube: встаёт вертикальной колонкой <b>слева</b> — в левую чёрную полосу на широких экранах (не закрывая 16:9 картинку вообще) или полупрозрачной панелью у левого края над кнопками плеера на экранах 16:9. Кнопка стороны в шапке переключает «слева/справа» для полного экрана, панель также можно <b>перетаскивать за шапку</b> (двойной клик по шапке возвращает в док). Панель сама сворачивается при потере фокуса или клике вне неё. В шапке также меняются размер и прозрачность фона. Сообщения синхронизируются у всех участников.',
+      cfgHint: 'Общайтесь прямо во время фильма: компактный полупрозрачный чат поверх видео открывают <b>плавающая кнопка чата</b> и клавиши <b>Shift+C</b> (иконка в верхнюю панель Jellyfin не добавляется, чтобы шапка не растягивалась). В <b>полноэкранном режиме</b> чат работает как на стримах YouTube: встаёт вертикальной колонкой <b>слева</b> — в левую чёрную полосу на широких экранах (не закрывая 16:9 картинку вообще) или полупрозрачной панелью у левого края над кнопками плеера на экранах 16:9. Кнопка стороны в шапке переключает «слева/справа» для полного экрана, панель также можно <b>перетаскивать за шапку</b> (двойной клик по шапке возвращает в док). Панель сама сворачивается при потере фокуса или клике вне неё. В шапке также меняются размер и прозрачность фона. Сообщения синхронизируются у всех участников.',
       cfgAdminTitle: 'Настройки чата (администратор)',
       cfgInjectLabel: 'Показывать кнопку чата в веб-интерфейсе Jellyfin',
       cfgAuthLabel: 'Разрешать чат только вошедшим в профиль Jellyfin пользователям',
@@ -105,7 +105,7 @@
       standaloneBack: '← Back to Jellyfin',
       cfgTitle: 'Watch Party Chat',
       cfgOpenTab: 'Open in a separate tab ↗',
-      cfgHint: 'Chat while watching: a <b>Chat</b> button is available on Jellyfin screens, and <b>Shift+C</b> toggles a compact, translucent chat over the video. In <b>fullscreen</b> chat works like YouTube Live streams: it docks as a vertical column on the <b>left</b> — inside the left black bar on ultrawide screens (never covering a 16:9 picture) or as a translucent column at the left edge above player controls on 16:9 screens. The header side button switches left/right for fullscreen, and you can also <b>drag the panel by its header</b> (double-click header to re-dock). It collapses automatically when focus leaves it or when you click outside it. Header buttons also change size and transparency. Messages are synced for everyone.',
+      cfgHint: 'Chat while watching: the <b>floating chat button</b> and <b>Shift+C</b> toggle a compact, translucent chat over the video (no icon is added to Jellyfin\'s top bar so the header layout stays intact). In <b>fullscreen</b> chat works like YouTube Live streams: it docks as a vertical column on the <b>left</b> — inside the left black bar on ultrawide screens (never covering a 16:9 picture) or as a translucent column at the left edge above player controls on 16:9 screens. The header side button switches left/right for fullscreen, and you can also <b>drag the panel by its header</b> (double-click header to re-dock). It collapses automatically when focus leaves it or when you click outside it. Header buttons also change size and transparency. Messages are synced for everyone.',
       cfgAdminTitle: 'Chat settings (administrator)',
       cfgInjectLabel: 'Show the chat button in the Jellyfin web interface',
       cfgAuthLabel: 'Allow chat only for users signed in to a Jellyfin profile',
@@ -213,8 +213,6 @@
     for (var i = 0; i < ltxt.length; i++) ltxt[i].textContent = t('chat');
     var launcher = document.getElementById('wc-overlay-launcher');
     if (launcher) { launcher.title = t('launcherTitle'); launcher.setAttribute('aria-label', t('launcherAria')); }
-    var hbtns = document.querySelectorAll('.wc-header-btn');
-    for (var h = 0; h < hbtns.length; h++) { hbtns[h].title = t('launcherTitle'); hbtns[h].setAttribute('aria-label', t('chat')); }
     for (var b = boxRefreshers.length - 1; b >= 0; b--) {
       try { boxRefreshers[b](); } catch (e) { boxRefreshers.splice(b, 1); }
     }
@@ -374,10 +372,6 @@
       '.wc-size-mini .wc-online,.wc-size-mini .wc-typing{display:none!important;}',
       '.wc-size-mini .wc-title-text{display:none;}',
       '@media (pointer:coarse){.wc-mode-overlay .wc-btn{width:30px;height:30px;}.wc-mode-overlay .wc-btn.wc-alpha-btn{width:auto;}}',
-
-      /* Header button in Jellyfin top bar */
-      '.wc-header-btn{position:relative!important;}',
-      '.wc-hbadge{position:absolute;top:4px;right:4px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:#ff5252;color:#fff;font-size:10px;font-weight:700;line-height:16px;text-align:center;pointer-events:none;}',
 
       /* Inline chat on plugin page */
       '.wc-inline-wrap{height:min(560px,68vh);min-height:340px;width:100%;margin:0 auto 18px auto;max-width:980px;}',
@@ -1539,15 +1533,6 @@
         badge.style.display = 'none';
         badge.classList.remove('has-unread');
       }
-      var hbs = document.querySelectorAll('.wc-hbadge');
-      for (var i = 0; i < hbs.length; i++) {
-        if (show) {
-          hbs[i].textContent = unread > 99 ? '99+' : String(unread);
-          hbs[i].style.display = 'block';
-        } else {
-          hbs[i].style.display = 'none';
-        }
-      }
     }
 
     function ensureMountedAndStarted() {
@@ -1647,81 +1632,14 @@
       launcher.addEventListener(t, function (e) { e.stopPropagation(); }, false);
     });
 
-    // Native top-bar button injection into Jellyfin's MUI AppBar (Jellyfin 12) and legacy .headerRight.
-    function bindHeaderBtnEvents(btn) {
-      btn.addEventListener('click', function (e) {
-        e.preventDefault();
-        e.stopPropagation();
-        setOpen(!isOpen);
-      });
-      ['mousedown', 'pointerdown', 'dblclick'].forEach(function (t) {
-        btn.addEventListener(t, function (e) { e.stopPropagation(); }, false);
-      });
-    }
-
-    var MUI_CHAT_SVG = '<svg class="MuiSvgIcon-root MuiSvgIcon-fontSizeMedium" focusable="false" aria-hidden="true" viewBox="0 0 24 24" width="24" height="24"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z" fill="currentColor"></path></svg>';
-
-    function ensureHeaderButton() {
+    // Top-bar button is intentionally NOT added (it stretched/wrapped Jellyfin's header row).
+    // Remove any leftover header buttons from previously loaded versions of the client.
+    function removeHeaderButtons() {
       try {
-        var headers = document.querySelectorAll('header.MuiAppBar-root, header[class*="MuiAppBar-root"]');
-        if (headers.length === 0) {
-          // Legacy Jellyfin header (only when MUI AppBar layout is not present)
-          var hrs = document.querySelectorAll('.skinHeader .headerRight');
-          for (var i = 0; i < hrs.length; i++) {
-            var hr = hrs[i];
-            if (!hr.querySelector('.wc-header-btn')) {
-              var btn = document.createElement('button');
-              btn.type = 'button';
-              btn.setAttribute('is', 'paper-icon-button-light');
-              btn.className = 'headerButton headerButtonRight wc-header-btn paper-icon-button-light';
-              btn.title = t('launcherTitle');
-              btn.setAttribute('aria-label', t('chat'));
-              btn.innerHTML = '<span class="material-icons" aria-hidden="true">chat</span><span class="wc-hbadge" style="display:none"></span>';
-              bindHeaderBtnEvents(btn);
-              hr.insertBefore(btn, hr.firstChild);
-            }
-          }
-        } else {
-          // Clean up any legacy buttons if layout switched to MUI
-          var legacyBtns = document.querySelectorAll('.skinHeader .wc-header-btn');
-          for (var lb = 0; lb < legacyBtns.length; lb++) {
-            if (legacyBtns[lb].parentNode) legacyBtns[lb].parentNode.removeChild(legacyBtns[lb]);
-          }
+        var btns = document.querySelectorAll('.wc-header-btn');
+        for (var i = 0; i < btns.length; i++) {
+          if (btns[i].parentNode) btns[i].parentNode.removeChild(btns[i]);
         }
-
-        // Jellyfin 12 React/MUI AppBar
-        for (var h = 0; h < headers.length; h++) {
-          var hdr = headers[h];
-          if (hdr.querySelector('.wc-header-btn')) continue;
-          var tb = hdr.querySelector('.MuiToolbar-root') || hdr;
-          var template = tb.querySelector('button[aria-label="Cast to Device"], button[aria-label="SyncPlay"]') || hdr.querySelector('button.MuiIconButton-root');
-          var mbtn;
-          if (template) {
-            mbtn = template.cloneNode(false);
-          } else {
-            mbtn = document.createElement('button');
-            mbtn.className = 'MuiButtonBase-root MuiIconButton-root MuiIconButton-colorInherit MuiIconButton-sizeLarge';
-          }
-          mbtn.className = (mbtn.className || '') + ' wc-header-btn wc-mui-header-btn';
-          mbtn.removeAttribute('aria-controls');
-          mbtn.removeAttribute('aria-haspopup');
-          mbtn.removeAttribute('aria-expanded');
-          mbtn.removeAttribute('disabled');
-          mbtn.setAttribute('type', 'button');
-          mbtn.title = t('launcherTitle');
-          mbtn.setAttribute('aria-label', t('chat'));
-          mbtn.style.position = 'relative';
-          mbtn.innerHTML = MUI_CHAT_SVG + '<span class="wc-hbadge" style="display:none"></span>';
-          bindHeaderBtnEvents(mbtn);
-
-          var anchor = tb.querySelector('button[aria-label="SyncPlay"], button[aria-label="Cast to Device"], a[aria-label="Search"], button[aria-label="User Menu"], .MuiIconButton-root');
-          if (anchor && anchor.parentNode) {
-            anchor.parentNode.insertBefore(mbtn, anchor);
-          } else {
-            tb.appendChild(mbtn);
-          }
-        }
-        updateBadges();
       } catch (e) {}
     }
 
@@ -1736,7 +1654,7 @@
 
     setInterval(function () {
       checkLanguageChange();
-      ensureHeaderButton();
+      removeHeaderButtons();
       manageInlinePages();
       localizeMenuLinks();
       var inlineVisible = isInlinePageVisible();
@@ -1747,7 +1665,7 @@
         launcher.style.display = '';
       }
     }, 1200);
-    ensureHeaderButton();
+    removeHeaderButtons();
     manageInlinePages();
 
     // Global hotkeys: Shift+C toggles chat (outside text fields), Esc closes open overlay.
@@ -1789,7 +1707,6 @@
       var next = e.relatedTarget;
       if (next) {
         if (panelWrap.contains(next)) return; // moving between controls inside chat
-        if (next.closest && next.closest('.wc-header-btn')) return; // header button toggles on click
         setOpen(false);
       } else if (Date.now() - lastTabKeyAt < 250) {
         setOpen(false);
@@ -1800,7 +1717,7 @@
       if (!isOpen) return;
       var t = e.target;
       if (t && panelWrap.contains(t)) return;
-      if (t && t.closest && (t.closest('.wc-header-btn') || t.closest('#wc-overlay-launcher'))) return;
+      if (t && t.closest && t.closest('#wc-overlay-launcher')) return;
       setOpen(false);
     }, true);
 

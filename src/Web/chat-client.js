@@ -51,7 +51,7 @@
       standaloneBack: '← Вернуться в Jellyfin',
       cfgTitle: 'Чат совместного просмотра',
       cfgOpenTab: 'Открыть в отдельной вкладке ↗',
-      cfgHint: 'Общайтесь прямо во время фильма: на любом экране Jellyfin есть кнопка «Чат» (внизу справа и в верхней панели), а клавиши <b>Shift+C</b> открывают и сворачивают компактный полупрозрачный чат поверх видео — в том числе в полноэкранном режиме. В шапке панели можно менять её размер, прозрачность фона и сторону экрана. Сообщения синхронизируются у всех участников.',
+      cfgHint: 'Общайтесь прямо во время фильма: на любом экране Jellyfin есть кнопка «Чат» (маленький кружок поверх видео и иконка в верхней панели), а клавиши <b>Shift+C</b> открывают и сворачивают компактный полупрозрачный чат поверх видео — в том числе в полноэкранном режиме. Панель сама сворачивается, когда фокус уходит из неё или вы нажимаете вне неё. В шапке панели можно менять её размер, прозрачность фона и сторону экрана. Сообщения синхронизируются у всех участников.',
       cfgAdminTitle: 'Настройки чата (администратор)',
       cfgInjectLabel: 'Показывать кнопку чата в веб-интерфейсе Jellyfin',
       cfgAuthLabel: 'Разрешать чат только вошедшим в профиль Jellyfin пользователям',
@@ -103,7 +103,7 @@
       standaloneBack: '← Back to Jellyfin',
       cfgTitle: 'Watch Party Chat',
       cfgOpenTab: 'Open in a separate tab ↗',
-      cfgHint: 'Chat while watching: a <b>Chat</b> button is available on Jellyfin screens (bottom-right and in the top bar), and <b>Shift+C</b> toggles a compact, translucent chat over the video — including fullscreen. Use the panel header buttons to change size, background transparency and screen side. Messages are synced for everyone.',
+      cfgHint: 'Chat while watching: a <b>Chat</b> button is available on Jellyfin screens (small floating circle and an icon in the top bar), and <b>Shift+C</b> toggles a compact, translucent chat over the video — including fullscreen. The panel collapses automatically when focus leaves it or when you click outside it. Use the panel header buttons to change size, background transparency and screen side. Messages are synced for everyone.',
       cfgAdminTitle: 'Chat settings (administrator)',
       cfgInjectLabel: 'Show the chat button in the Jellyfin web interface',
       cfgAuthLabel: 'Allow chat only for users signed in to a Jellyfin profile',
@@ -1556,6 +1556,34 @@
         return;
       }
       setOpen(!isOpen);
+    }, true);
+
+    // Auto-collapse overlay when focus moves to another element outside the panel (including Tab out
+    // to browser chrome), or when the user clicks/taps outside it (video, player controls, page background).
+    // Clicking non-focusable content INSIDE the panel (e.g. selecting message text) or Esc input blur keeps it open.
+    var lastTabKeyAt = 0;
+    window.addEventListener('keydown', function (e) {
+      if (e.key === 'Tab') lastTabKeyAt = Date.now();
+    }, true);
+
+    panelWrap.addEventListener('focusout', function (e) {
+      if (!isOpen) return;
+      var next = e.relatedTarget;
+      if (next) {
+        if (panelWrap.contains(next)) return; // moving between controls inside chat
+        if (next.closest && next.closest('.wc-header-btn')) return; // header button toggles on click
+        setOpen(false);
+      } else if (Date.now() - lastTabKeyAt < 250) {
+        setOpen(false);
+      }
+    });
+
+    document.addEventListener('pointerdown', function (e) {
+      if (!isOpen) return;
+      var t = e.target;
+      if (t && panelWrap.contains(t)) return;
+      if (t && t.closest && (t.closest('.wc-header-btn') || t.closest('#wc-overlay-launcher'))) return;
+      setOpen(false);
     }, true);
 
     window.__wcOverlay = { setOpen: setOpen, isOpen: function () { return isOpen; } };

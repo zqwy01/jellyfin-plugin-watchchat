@@ -18,8 +18,9 @@
       size_mini: 'мини',
       size_normal: 'обычный',
       alphaTitle: 'Прозрачность фона: ',
-      dockLeftTitle: 'Переместить чат влево',
-      dockRightTitle: 'Переместить чат вправо',
+      dockLeftTitle: 'Переместить чат к левому краю',
+      dockRightTitle: 'Переместить чат к правому краю',
+      dragTitle: 'Перетащите заголовок, чтобы переместить чат. Двойной клик — вернуть к краю экрана',
       changeHint: ' — нажмите, чтобы изменить',
       nameLabel: 'Имя:',
       nickFromProfile: 'Имя берётся из вашего профиля Jellyfin',
@@ -51,7 +52,7 @@
       standaloneBack: '← Вернуться в Jellyfin',
       cfgTitle: 'Чат совместного просмотра',
       cfgOpenTab: 'Открыть в отдельной вкладке ↗',
-      cfgHint: 'Общайтесь прямо во время фильма: на любом экране Jellyfin есть кнопка «Чат» (маленький кружок поверх видео и иконка в верхней панели), а клавиши <b>Shift+C</b> открывают и сворачивают компактный полупрозрачный чат поверх видео — в том числе в полноэкранном режиме. Панель сама сворачивается, когда фокус уходит из неё или вы нажимаете вне неё. В шапке панели можно менять её размер, прозрачность фона и сторону экрана. Сообщения синхронизируются у всех участников.',
+      cfgHint: 'Общайтесь прямо во время фильма: на любом экране Jellyfin есть кнопка «Чат» (маленький кружок поверх видео и иконка в верхней панели), а клавиши <b>Shift+C</b> открывают и сворачивают компактный полупрозрачный чат поверх видео — в том числе в полноэкранном режиме. Панель можно <b>перетаскивать за шапку</b> в любое место экрана (двойной клик по шапке возвращает к краю), а сама она сворачивается, когда фокус уходит из неё или вы нажимаете вне неё. В шапке панели также можно менять её размер, прозрачность фона и сторону экрана. Сообщения синхронизируются у всех участников.',
       cfgAdminTitle: 'Настройки чата (администратор)',
       cfgInjectLabel: 'Показывать кнопку чата в веб-интерфейсе Jellyfin',
       cfgAuthLabel: 'Разрешать чат только вошедшим в профиль Jellyfin пользователям',
@@ -70,8 +71,9 @@
       size_mini: 'mini',
       size_normal: 'standard',
       alphaTitle: 'Background transparency: ',
-      dockLeftTitle: 'Move chat to the left',
-      dockRightTitle: 'Move chat to the right',
+      dockLeftTitle: 'Move chat to the left edge',
+      dockRightTitle: 'Move chat to the right edge',
+      dragTitle: 'Drag header to move the chat. Double-click to return to screen edge',
       changeHint: ' — click to change',
       nameLabel: 'Name:',
       nickFromProfile: 'Your nickname comes from your Jellyfin profile',
@@ -103,7 +105,7 @@
       standaloneBack: '← Back to Jellyfin',
       cfgTitle: 'Watch Party Chat',
       cfgOpenTab: 'Open in a separate tab ↗',
-      cfgHint: 'Chat while watching: a <b>Chat</b> button is available on Jellyfin screens (small floating circle and an icon in the top bar), and <b>Shift+C</b> toggles a compact, translucent chat over the video — including fullscreen. The panel collapses automatically when focus leaves it or when you click outside it. Use the panel header buttons to change size, background transparency and screen side. Messages are synced for everyone.',
+      cfgHint: 'Chat while watching: a <b>Chat</b> button is available on Jellyfin screens (small floating circle and an icon in the top bar), and <b>Shift+C</b> toggles a compact, translucent chat over the video — including fullscreen. You can <b>drag the panel by its header</b> anywhere on screen (double-click header to dock back to the edge); it collapses automatically when focus leaves it or when you click outside it. Use the panel header buttons to change size, background transparency and screen side. Messages are synced for everyone.',
       cfgAdminTitle: 'Chat settings (administrator)',
       cfgInjectLabel: 'Show the chat button in the Jellyfin web interface',
       cfgAuthLabel: 'Allow chat only for users signed in to a Jellyfin profile',
@@ -329,7 +331,10 @@
       '.wc-mode-overlay .wc-box{background:rgba(11,16,24,var(--wc-bg,.30));backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);border:1px solid rgba(255,255,255,.09);border-radius:12px;box-shadow:0 6px 22px rgba(0,0,0,.22);color:#f1f5fa;}',
       '.wc-panel-wrap.wc-clear-bg .wc-box{background:rgba(11,16,24,var(--wc-bg,.06));backdrop-filter:none;-webkit-backdrop-filter:none;border-color:transparent;box-shadow:none;}',
       '.wc-panel-wrap.wc-clear-bg .wc-head,.wc-panel-wrap.wc-clear-bg .wc-form{border-color:transparent;}',
-      '.wc-mode-overlay .wc-head{padding:5px 6px 5px 9px;gap:4px;background:transparent;border-bottom:1px solid rgba(255,255,255,.07);}',
+      '.wc-mode-overlay .wc-head{padding:5px 6px 5px 9px;gap:4px;background:transparent;border-bottom:1px solid rgba(255,255,255,.07);cursor:move;touch-action:none;user-select:none;-webkit-user-select:none;}',
+      '.wc-mode-overlay .wc-head .wc-actions{cursor:default;}',
+      '.wc-panel-wrap.wc-dragging{transition:none;user-select:none;-webkit-user-select:none;}',
+      '.wc-panel-wrap.wc-dragging .wc-box{box-shadow:0 12px 32px rgba(0,0,0,.42);border-color:rgba(120,210,250,.35);}',
       '.wc-mode-overlay .wc-title{gap:5px;font-size:12px;}',
       '.wc-mode-overlay .wc-title-ico svg{width:16px;height:16px;}',
       '.wc-mode-overlay .wc-title-text{font-size:12px;font-weight:600;text-shadow:0 1px 3px rgba(0,0,0,.8);}',
@@ -975,6 +980,7 @@
     var alphaBtn = box.querySelector('.wc-act-alpha');
     var dockBtn = box.querySelector('.wc-act-dock');
     var titleText = box.querySelector('.wc-title-text');
+    var titleWrap = box.querySelector('.wc-title');
     var nickLabel = box.querySelector('.wc-nicklabel');
 
     nickInput.value = defaultNick();
@@ -1032,6 +1038,7 @@
       if (lastOnlineCount !== null) onlineEl.textContent = '· ' + lastOnlineCount + t('onlineSuffix');
       renderTypingLine();
       refreshOverlayBtns();
+      if (isOverlay && titleWrap) titleWrap.title = t('dragTitle');
     }
     applyTexts();
     boxRefreshers.push(applyTexts);
@@ -1270,7 +1277,7 @@
   var OVERLAY_ALPHA_ORDER = [60, 85, 30];
 
   function loadOverlayPrefs() {
-    var p = { size: 'compact', alpha: 60, side: 'right' };
+    var p = { size: 'compact', alpha: 60, side: 'right', pos: null };
     try {
       var raw = safeGet(OVERLAY_PREFS_KEY);
       if (raw) {
@@ -1278,6 +1285,9 @@
         if (OVERLAY_SIZE_ORDER.indexOf(d.size) !== -1) p.size = d.size;
         if (OVERLAY_ALPHA_ORDER.indexOf(Number(d.alpha)) !== -1) p.alpha = Number(d.alpha);
         if (d.side === 'left' || d.side === 'right') p.side = d.side;
+        if (d.pos && isFinite(Number(d.pos.x)) && isFinite(Number(d.pos.y))) {
+          p.pos = { x: Number(d.pos.x), y: Number(d.pos.y) };
+        }
       }
     } catch (e) {}
     return p;
@@ -1307,6 +1317,32 @@
     var badge = launcher.querySelector('.wc-badge');
     var prefs = loadOverlayPrefs();
 
+    function clampOverlayPos(x, y) {
+      var w = panelWrap.offsetWidth || parseFloat(window.getComputedStyle(panelWrap).getPropertyValue('--wc-w')) || 288;
+      var h = panelWrap.offsetHeight || parseFloat(window.getComputedStyle(panelWrap).getPropertyValue('--wc-h')) || 290;
+      var vw = window.innerWidth || document.documentElement.clientWidth || 1280;
+      var vh = window.innerHeight || document.documentElement.clientHeight || 720;
+      var maxX = Math.max(0, vw - w);
+      var maxY = Math.max(0, vh - h);
+      return { x: Math.round(Math.max(0, Math.min(maxX, x))), y: Math.round(Math.max(0, Math.min(maxY, y))) };
+    }
+
+    function applyOverlayPosition() {
+      if (prefs.pos) {
+        var c = clampOverlayPos(prefs.pos.x, prefs.pos.y);
+        prefs.pos = c;
+        panelWrap.style.left = c.x + 'px';
+        panelWrap.style.top = c.y + 'px';
+        panelWrap.style.right = 'auto';
+        panelWrap.style.bottom = 'auto';
+      } else {
+        panelWrap.style.removeProperty('left');
+        panelWrap.style.removeProperty('top');
+        panelWrap.style.removeProperty('right');
+        panelWrap.style.removeProperty('bottom');
+      }
+    }
+
     function applyOverlayPrefs(save) {
       panelWrap.classList.remove('wc-size-mini', 'wc-size-compact', 'wc-size-normal');
       panelWrap.classList.add('wc-size-' + prefs.size);
@@ -1318,7 +1354,65 @@
       panelWrap.style.setProperty('--wc-bg', bgA.toFixed(2));
       panelWrap.style.setProperty('--wc-bub', bubA.toFixed(2));
       panelWrap.classList.toggle('wc-clear-bg', prefs.alpha >= 80);
+      applyOverlayPosition();
       if (save !== false) safeSet(OVERLAY_PREFS_KEY, JSON.stringify(prefs));
+    }
+
+    function setupPanelDrag() {
+      var headEl = panelWrap.querySelector('.wc-head');
+      if (!headEl || headEl._wcDragBound) return;
+      headEl._wcDragBound = true;
+      var drag = null;
+
+      headEl.addEventListener('pointerdown', function (e) {
+        if (e.button !== 0) return;
+        if (e.target && e.target.closest && e.target.closest('.wc-actions')) return;
+        var r = panelWrap.getBoundingClientRect();
+        drag = { id: e.pointerId, sx: e.clientX, sy: e.clientY, ox: r.left, oy: r.top, moved: false };
+        try { headEl.setPointerCapture(e.pointerId); } catch (err) {}
+        e.preventDefault();
+        e.stopPropagation();
+      });
+
+      headEl.addEventListener('pointermove', function (e) {
+        if (!drag || e.pointerId !== drag.id) return;
+        var dx = e.clientX - drag.sx;
+        var dy = e.clientY - drag.sy;
+        if (!drag.moved) {
+          if (Math.abs(dx) < 4 && Math.abs(dy) < 4) return;
+          drag.moved = true;
+          panelWrap.classList.add('wc-dragging');
+        }
+        prefs.pos = clampOverlayPos(drag.ox + dx, drag.oy + dy);
+        applyOverlayPrefs(false);
+      });
+
+      function finishDrag(e) {
+        if (!drag || (e && typeof e.pointerId === 'number' && e.pointerId !== drag.id)) return;
+        var moved = drag.moved;
+        drag = null;
+        panelWrap.classList.remove('wc-dragging');
+        if (moved) applyOverlayPrefs(true);
+      }
+
+      headEl.addEventListener('pointerup', finishDrag);
+      headEl.addEventListener('pointercancel', finishDrag);
+      headEl.addEventListener('lostpointercapture', finishDrag);
+
+      headEl.addEventListener('dblclick', function (e) {
+        if (e.target && e.target.closest && e.target.closest('.wc-actions')) return;
+        e.preventDefault();
+        e.stopPropagation();
+        prefs.pos = null;
+        applyOverlayPrefs(true);
+      });
+
+      var resizeTimer = null;
+      window.addEventListener('resize', function () {
+        if (!prefs.pos) return;
+        if (resizeTimer) clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(function () { if (prefs.pos) applyOverlayPrefs(false); }, 60);
+      });
     }
 
     applyOverlayPrefs(false);
@@ -1374,6 +1468,7 @@
           },
           onToggleSide: function () {
             prefs.side = prefs.side === 'left' ? 'right' : 'left';
+            prefs.pos = null; // dock button snaps back to screen edge
             applyOverlayPrefs(true);
           },
           onIncoming: function (m) {
@@ -1383,6 +1478,7 @@
             }
           }
         });
+        setupPanelDrag();
       }
       boxApi.start();
     }
@@ -1397,6 +1493,7 @@
         unread = 0;
         updateBadges();
         mountToFullscreen();
+        applyOverlayPrefs(false);
         var sc = panelWrap.querySelector('.wc-msgs');
         if (sc) setTimeout(function () { sc.scrollTop = sc.scrollHeight; }, 20);
         setTimeout(function () { boxApi.focusInput(); }, 60);
@@ -1410,8 +1507,12 @@
     mountToFullscreen();
     // Start polling quietly in background right away so unread counter works even with chat closed.
     ensureMountedAndStarted();
-    document.addEventListener('fullscreenchange', mountToFullscreen);
-    document.addEventListener('webkitfullscreenchange', mountToFullscreen);
+    function onFsChange() {
+      mountToFullscreen();
+      if (prefs.pos) applyOverlayPrefs(false);
+    }
+    document.addEventListener('fullscreenchange', onFsChange);
+    document.addEventListener('webkitfullscreenchange', onFsChange);
     window.addEventListener('storage', function (e) {
       if (e.key === OVERLAY_PREFS_KEY) {
         prefs = loadOverlayPrefs();

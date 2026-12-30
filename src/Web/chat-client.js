@@ -12,6 +12,15 @@
       openInTab: 'Открыть чат в отдельной вкладке',
       clearTitle: 'Очистить историю чата (админ)',
       minimize: 'Свернуть чат',
+      close: 'Свернуть чат (Esc, Shift+C)',
+      sizeTitle: 'Размер панели: ',
+      size_compact: 'компактный',
+      size_mini: 'мини',
+      size_normal: 'обычный',
+      alphaTitle: 'Прозрачность фона: ',
+      dockLeftTitle: 'Переместить чат влево',
+      dockRightTitle: 'Переместить чат вправо',
+      changeHint: ' — нажмите, чтобы изменить',
       nameLabel: 'Имя:',
       nickFromProfile: 'Имя берётся из вашего профиля Jellyfin',
       emptyChat: 'Пока тихо — напишите первым 👋',
@@ -42,7 +51,7 @@
       standaloneBack: '← Вернуться в Jellyfin',
       cfgTitle: 'Чат совместного просмотра',
       cfgOpenTab: 'Открыть в отдельной вкладке ↗',
-      cfgHint: 'Общайтесь прямо во время фильма: на любом экране Jellyfin есть кнопка «Чат» (внизу справа и в верхней панели), а клавиши <b>Shift+C</b> открывают и сворачивают чат поверх видео — в том числе в полноэкранном режиме. Сообщения синхронизируются у всех участников.',
+      cfgHint: 'Общайтесь прямо во время фильма: на любом экране Jellyfin есть кнопка «Чат» (внизу справа и в верхней панели), а клавиши <b>Shift+C</b> открывают и сворачивают компактный полупрозрачный чат поверх видео — в том числе в полноэкранном режиме. В шапке панели можно менять её размер, прозрачность фона и сторону экрана. Сообщения синхронизируются у всех участников.',
       cfgAdminTitle: 'Настройки чата (администратор)',
       cfgInjectLabel: 'Показывать кнопку чата в веб-интерфейсе Jellyfin',
       cfgAuthLabel: 'Разрешать чат только вошедшим в профиль Jellyfin пользователям',
@@ -55,6 +64,15 @@
       openInTab: 'Open chat in a new tab',
       clearTitle: 'Clear chat history (admin)',
       minimize: 'Minimize chat',
+      close: 'Hide chat (Esc, Shift+C)',
+      sizeTitle: 'Panel size: ',
+      size_compact: 'compact',
+      size_mini: 'mini',
+      size_normal: 'standard',
+      alphaTitle: 'Background transparency: ',
+      dockLeftTitle: 'Move chat to the left',
+      dockRightTitle: 'Move chat to the right',
+      changeHint: ' — click to change',
       nameLabel: 'Name:',
       nickFromProfile: 'Your nickname comes from your Jellyfin profile',
       emptyChat: 'Quiet so far — say hello 👋',
@@ -85,7 +103,7 @@
       standaloneBack: '← Back to Jellyfin',
       cfgTitle: 'Watch Party Chat',
       cfgOpenTab: 'Open in a separate tab ↗',
-      cfgHint: 'Chat while watching: a <b>Chat</b> button is available on Jellyfin screens (bottom-right and in the top bar), and <b>Shift+C</b> toggles the chat over the video — including fullscreen. Messages are synced for everyone.',
+      cfgHint: 'Chat while watching: a <b>Chat</b> button is available on Jellyfin screens (bottom-right and in the top bar), and <b>Shift+C</b> toggles a compact, translucent chat over the video — including fullscreen. Use the panel header buttons to change size, background transparency and screen side. Messages are synced for everyone.',
       cfgAdminTitle: 'Chat settings (administrator)',
       cfgInjectLabel: 'Show the chat button in the Jellyfin web interface',
       cfgAuthLabel: 'Allow chat only for users signed in to a Jellyfin profile',
@@ -220,8 +238,16 @@
     send: '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>',
     open: '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M19 19H5V5h7V3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2v-7h-2v7zM14 3v2h3.59l-9.83 9.83 1.41 1.41L19 6.41V10h2V3h-7z"/></svg>',
     min: '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M19 13H5v-2h14v2z"/></svg>',
+    close: '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>',
+    dock: '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M6.99 11L3 15l3.99 4v-3H14v-2H6.99v-3zM21 9l-3.99-4v3H10v2h7.01v3L21 9z"/></svg>',
     trash: '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>',
     chat: '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/></svg>'
+  };
+
+  var SIZE_ICONS = {
+    mini: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="6" y="9" width="12" height="10" rx="2"/></svg>',
+    compact: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="6" width="16" height="13" rx="2"/></svg>',
+    normal: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 8V3h5M16 3h5v5M21 16v5h-5M8 21H3v-5"/><rect x="7" y="7" width="10" height="10" rx="1.5"/></svg>'
   };
 
   function ensureStyle() {
@@ -274,22 +300,72 @@
       '.wc-send:hover{background:#18b6ec;}',
       '.wc-send:disabled{opacity:.55;cursor:default;}',
 
-      /* Overlay launcher */
-      '.wc-launcher{position:fixed;right:16px;bottom:84px;z-index:2147483100;display:inline-flex;align-items:center;gap:7px;',
-      'background:rgba(20,24,32,.86);color:#eef1f6;border:1px solid rgba(255,255,255,.18);border-radius:24px;padding:8px 13px 8px 11px;',
-      'font:600 12.5px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;cursor:pointer;box-shadow:0 4px 18px rgba(0,0,0,.38);',
-      'opacity:.72;transition:opacity .2s,background .2s;user-select:none;outline:none;line-height:1.2;height:auto;margin:0;}',
-      '.wc-launcher:hover{opacity:1;background:rgba(28,34,46,.97);color:#fff;}',
-      '.wc-launcher.open{opacity:1;background:rgba(0,164,220,.94);border-color:rgba(255,255,255,.25);color:#fff;}',
-      '.wc-launcher-ico{display:inline-flex;align-items:center;}',
-      '.wc-badge{background:#00a4dc;color:#fff;border-radius:11px;padding:1px 7px;font-size:11px;min-width:20px;text-align:center;display:none;font-weight:700;}',
-      '.wc-launcher:not(.open) .wc-badge.has-unread{background:#ff5252;box-shadow:0 0 0 2px rgba(20,24,32,.9);}',
+      /* Overlay launcher — small floating circle, hidden while panel is open */
+      '.wc-launcher{position:fixed;right:12px;bottom:112px;z-index:2147483100;display:inline-flex;align-items:center;justify-content:center;',
+      'width:36px;height:36px;padding:0;background:rgba(14,19,28,.58);color:#eef4fb;border:1px solid rgba(255,255,255,.16);border-radius:50%;',
+      'cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.25);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);',
+      'opacity:.62;transition:opacity .18s,background .18s;user-select:none;outline:none;line-height:1;margin:0;}',
+      '.wc-launcher.wc-side-left{left:12px;right:auto;}',
+      '.wc-launcher.is-hidden{display:none!important;}',
+      '.wc-launcher:hover,.wc-launcher:focus-visible{opacity:1;background:rgba(18,26,38,.92);color:#fff;text-decoration:none;}',
+      '.wc-launcher.open{opacity:1;background:rgba(0,164,220,.9);border-color:rgba(255,255,255,.25);color:#fff;}',
+      '.wc-launcher-ico{display:inline-flex;align-items:center;justify-content:center;}',
+      '.wc-launcher-ico svg{width:19px;height:19px;}',
+      '.wc-launcher-txt{display:none;}',
+      '.wc-badge{position:absolute;top:-5px;right:-6px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:#ff5252;color:#fff;font-size:10px;font-weight:700;line-height:17px;text-align:center;display:none;box-shadow:0 0 0 2px rgba(14,19,28,.85);}',
       '.wc-launcher.open .wc-badge{display:none!important;}',
 
-      /* Overlay panel wrapper */
-      '.wc-panel-wrap{position:fixed;right:16px;bottom:132px;width:min(372px,calc(100vw - 24px));height:min(510px,calc(100dvh - 160px));',
-      'z-index:2147483101;display:none;flex-direction:column;}',
+      /* Overlay panel wrapper — compact and translucent by default */
+      '.wc-panel-wrap{--wc-w:288px;--wc-h:290px;--wc-bg:.30;--wc-bub:.38;position:fixed;right:12px;bottom:112px;',
+      'width:min(var(--wc-w),calc(100vw - 20px));height:min(var(--wc-h),calc(100dvh - 146px));',
+      'z-index:2147483101;display:none;flex-direction:column;transition:width .16s ease,height .16s ease;}',
+      '.wc-panel-wrap.wc-side-left{left:12px;right:auto;}',
+      '.wc-panel-wrap.wc-size-mini{--wc-w:236px;--wc-h:184px;}',
+      '.wc-panel-wrap.wc-size-compact{--wc-w:288px;--wc-h:290px;}',
+      '.wc-panel-wrap.wc-size-normal{--wc-w:360px;--wc-h:450px;}',
       '.wc-panel-wrap.open{display:flex;}',
+
+      /* Compact translucent glass box over the video */
+      '.wc-mode-overlay .wc-box{background:rgba(11,16,24,var(--wc-bg,.30));backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);border:1px solid rgba(255,255,255,.09);border-radius:12px;box-shadow:0 6px 22px rgba(0,0,0,.22);color:#f1f5fa;}',
+      '.wc-panel-wrap.wc-clear-bg .wc-box{background:rgba(11,16,24,var(--wc-bg,.06));backdrop-filter:none;-webkit-backdrop-filter:none;border-color:transparent;box-shadow:none;}',
+      '.wc-panel-wrap.wc-clear-bg .wc-head,.wc-panel-wrap.wc-clear-bg .wc-form{border-color:transparent;}',
+      '.wc-mode-overlay .wc-head{padding:5px 6px 5px 9px;gap:4px;background:transparent;border-bottom:1px solid rgba(255,255,255,.07);}',
+      '.wc-mode-overlay .wc-title{gap:5px;font-size:12px;}',
+      '.wc-mode-overlay .wc-title-ico svg{width:16px;height:16px;}',
+      '.wc-mode-overlay .wc-title-text{font-size:12px;font-weight:600;text-shadow:0 1px 3px rgba(0,0,0,.8);}',
+      '.wc-mode-overlay .wc-dot{width:6px;height:6px;}',
+      '.wc-mode-overlay .wc-online{font-size:10.5px;color:#c8d2e0;text-shadow:0 1px 2px rgba(0,0,0,.85);}',
+      '.wc-mode-overlay .wc-actions{gap:1px;}',
+      '.wc-mode-overlay .wc-btn{width:26px;height:26px;border-radius:6px;color:#e2e9f3;filter:drop-shadow(0 1px 2px rgba(0,0,0,.65));}',
+      '.wc-mode-overlay .wc-btn:hover{background:rgba(0,0,0,.48);color:#fff;}',
+      '.wc-mode-overlay .wc-btn svg{width:15px;height:15px;}',
+      '.wc-mode-overlay .wc-btn.wc-alpha-btn{width:auto;min-width:30px;padding:0 3px;font-size:10.5px;font-weight:600;font-variant-numeric:tabular-nums;color:#bfe7fa;filter:drop-shadow(0 1px 2px rgba(0,0,0,.85));}',
+      '.wc-mode-overlay .wc-nickrow{padding:3px 8px;gap:6px;font-size:11px;background:transparent;border-bottom:1px solid rgba(255,255,255,.05);}',
+      '.wc-mode-overlay .wc-nicklabel{display:none;}',
+      '.wc-mode-overlay .wc-nick{padding:3px 7px;font-size:11.5px;line-height:1.25;border-radius:6px;background:rgba(0,0,0,.24);border-color:rgba(255,255,255,.14);}',
+      '.wc-mode-overlay .wc-lockhint{display:none!important;}',
+      '.wc-mode-overlay .wc-box.wc-jf-user .wc-nickrow{display:none;}',
+      '.wc-mode-overlay .wc-msgs{padding:6px 8px;gap:5px;scrollbar-color:rgba(255,255,255,.22) transparent;}',
+      '.wc-mode-overlay .wc-msgs::-webkit-scrollbar{width:4px;}',
+      '.wc-mode-overlay .wc-m{max-width:94%;}',
+      '.wc-mode-overlay .wc-mh{gap:5px;margin:0 5px 1px;font-size:10px;line-height:1.15;text-shadow:0 1px 2px rgba(0,0,0,.9);}',
+      '.wc-mode-overlay .wc-mn{font-size:10.5px;text-shadow:0 1px 2px rgba(0,0,0,.9);}',
+      '.wc-mode-overlay .wc-mt{font-size:9.5px;color:#b9c4d4;text-shadow:0 1px 2px rgba(0,0,0,.95);}',
+      '.wc-mode-overlay .wc-mb{background:rgba(8,12,20,var(--wc-bub,.38));border:1px solid rgba(255,255,255,.06);color:#f4f7fb;padding:4px 8px;border-radius:3px 9px 9px 9px;font-size:12.5px;line-height:1.32;text-shadow:0 1px 2px rgba(0,0,0,.88);box-shadow:0 1px 4px rgba(0,0,0,.14);}',
+      '.wc-mode-overlay .wc-m.wc-own .wc-mb{background:rgba(0,130,190,var(--wc-bub,.38));border-color:rgba(90,205,250,.2);border-radius:9px 3px 9px 9px;}',
+      '.wc-mode-overlay .wc-mb a{color:#8fe0ff;}',
+      '.wc-mode-overlay .wc-empty{font-size:11.5px;color:#b5c0d0;padding:8px 6px;text-shadow:0 1px 3px rgba(0,0,0,.85);}',
+      '.wc-mode-overlay .wc-typing{font-size:10.5px;padding:1px 10px 2px;min-height:0;text-shadow:0 1px 2px rgba(0,0,0,.9);}',
+      '.wc-mode-overlay .wc-err{font-size:11px;padding:3px 8px;background:rgba(140,30,30,.6);}',
+      '.wc-mode-overlay .wc-authbar{font-size:11.5px;padding:5px 8px;background:rgba(0,120,170,.55);}',
+      '.wc-mode-overlay .wc-form{padding:5px 6px;gap:6px;background:transparent;border-top:1px solid rgba(255,255,255,.07);}',
+      '.wc-mode-overlay .wc-input{background:rgba(8,12,20,var(--wc-bub,.38));border:1px solid rgba(255,255,255,.16);color:#fff;border-radius:8px;padding:6px 9px;font-size:12.5px;line-height:1.3;min-height:30px;max-height:80px;text-shadow:0 1px 2px rgba(0,0,0,.7);}',
+      '.wc-mode-overlay .wc-input::placeholder{color:rgba(222,232,244,.66);}',
+      '.wc-mode-overlay .wc-send{width:30px;height:30px;border-radius:8px;background:rgba(0,164,220,.88);}',
+      '.wc-mode-overlay .wc-send svg{width:16px;height:16px;}',
+      '.wc-size-mini .wc-online,.wc-size-mini .wc-typing{display:none!important;}',
+      '.wc-size-mini .wc-title-text{display:none;}',
+      '@media (pointer:coarse){.wc-mode-overlay .wc-btn{width:30px;height:30px;}.wc-mode-overlay .wc-btn.wc-alpha-btn{width:auto;}}',
 
       /* Header button in Jellyfin top bar */
       '.wc-header-btn{position:relative!important;}',
@@ -303,9 +379,13 @@
       '.wc-fullpage-wrap{flex:1 1 auto;min-height:0;width:100%;max-width:1100px;margin:0 auto;display:flex;flex-direction:column;}',
 
       '@media (max-width:640px){',
-      '.wc-launcher{bottom:76px;right:12px;padding:8px 11px;}',
-      '.wc-launcher-txt{display:none;}',
-      '.wc-panel-wrap{right:8px;left:8px;width:auto;bottom:120px;height:min(62dvh,calc(100dvh - 140px));}',
+      '.wc-launcher{bottom:104px;right:10px;width:34px;height:34px;}',
+      '.wc-launcher.wc-side-left{left:10px;right:auto;}',
+      '.wc-panel-wrap{right:8px;bottom:100px;width:min(var(--wc-w),calc(100vw - 16px));height:min(var(--wc-h),calc(100dvh - 140px));}',
+      '.wc-panel-wrap.wc-side-left{left:8px;right:auto;}',
+      '.wc-panel-wrap.wc-size-mini{--wc-w:224px;--wc-h:172px;}',
+      '.wc-panel-wrap.wc-size-compact{--wc-w:268px;--wc-h:254px;}',
+      '.wc-panel-wrap.wc-size-normal{--wc-w:336px;--wc-h:390px;}',
       '}'
     ].join('');
     (document.head || document.documentElement).appendChild(st);
@@ -840,6 +920,20 @@
     root.className = 'wc-root wc-mode-' + mode;
     root.style.cssText = 'width:100%;height:100%;display:flex;flex-direction:column;';
 
+    var isOverlay = mode === 'overlay';
+    var actionsHtml = isOverlay
+      ? [
+          '<button class="wc-btn wc-act-size" type="button">' + SIZE_ICONS.compact + '</button>',
+          '<button class="wc-btn wc-alpha-btn wc-act-alpha" type="button">60%</button>',
+          '<button class="wc-btn wc-act-dock" type="button">' + SVG.dock + '</button>',
+          '<button class="wc-btn wc-act-clear" type="button" style="display:none">' + SVG.trash + '</button>',
+          '<button class="wc-btn wc-act-min" type="button">' + SVG.close + '</button>'
+        ].join('')
+      : [
+          (mode !== 'fullpage' ? '<a class="wc-btn wc-act-open" href="/WatchChat/" target="_blank" rel="noopener">' + SVG.open + '</a>' : ''),
+          '<button class="wc-btn wc-act-clear" type="button" style="display:none">' + SVG.trash + '</button>'
+        ].join('');
+
     var box = document.createElement('div');
     box.className = 'wc-box' + (mode === 'fullpage' ? ' wc-full' : '');
     box.style.flex = '1 1 auto';
@@ -847,11 +941,7 @@
     box.innerHTML = [
       '<div class="wc-head">',
       '  <div class="wc-title"><span class="wc-title-ico">' + SVG.chat + '</span><span class="wc-title-text"></span><span class="wc-dot"></span><span class="wc-online"></span></div>',
-      '  <div class="wc-actions">',
-      (mode !== 'fullpage' ? '    <a class="wc-btn wc-act-open" href="/WatchChat/" target="_blank" rel="noopener">' + SVG.open + '</a>' : ''),
-      '    <button class="wc-btn wc-act-clear" type="button" style="display:none">' + SVG.trash + '</button>',
-      (mode === 'overlay' ? '    <button class="wc-btn wc-act-min" type="button">' + SVG.min + '</button>' : ''),
-      '  </div>',
+      '  <div class="wc-actions">' + actionsHtml + '</div>',
       '</div>',
       '<div class="wc-nickrow"><span class="wc-nicklabel"></span><input class="wc-nick" type="text" maxlength="24" autocomplete="off" spellcheck="false"><span class="wc-lockhint" style="display:none">Jellyfin</span></div>',
       '<div class="wc-msgs"><div class="wc-empty"></div></div>',
@@ -881,6 +971,9 @@
     var clearBtn = box.querySelector('.wc-act-clear');
     var minBtn = box.querySelector('.wc-act-min');
     var openLink = box.querySelector('.wc-act-open');
+    var sizeBtn = box.querySelector('.wc-act-size');
+    var alphaBtn = box.querySelector('.wc-act-alpha');
+    var dockBtn = box.querySelector('.wc-act-dock');
     var titleText = box.querySelector('.wc-title-text');
     var nickLabel = box.querySelector('.wc-nicklabel');
 
@@ -906,11 +999,30 @@
       }
     }
 
+    function refreshOverlayBtns() {
+      if (!isOverlay || !extraCallbacks || !extraCallbacks.getOverlayPrefs) return;
+      var p = extraCallbacks.getOverlayPrefs();
+      if (sizeBtn) {
+        sizeBtn.innerHTML = SIZE_ICONS[p.size] || SIZE_ICONS.compact;
+        sizeBtn.title = t('sizeTitle') + t('size_' + p.size) + t('changeHint');
+        sizeBtn.setAttribute('aria-label', sizeBtn.title);
+      }
+      if (alphaBtn) {
+        alphaBtn.textContent = p.alpha + '%';
+        alphaBtn.title = t('alphaTitle') + p.alpha + '%' + t('changeHint');
+        alphaBtn.setAttribute('aria-label', alphaBtn.title);
+      }
+      if (dockBtn) {
+        dockBtn.title = p.side === 'left' ? t('dockRightTitle') : t('dockLeftTitle');
+        dockBtn.setAttribute('aria-label', dockBtn.title);
+      }
+    }
+
     function applyTexts() {
       titleText.textContent = t('chat');
       if (openLink) openLink.title = t('openInTab');
       if (clearBtn) clearBtn.title = t('clearTitle');
-      if (minBtn) minBtn.title = t('minimize');
+      if (minBtn) minBtn.title = isOverlay ? t('close') : t('minimize');
       nickLabel.textContent = t('nameLabel');
       lockHint.title = t('nickFromProfile');
       sendBtn.title = t('sendTitle');
@@ -919,6 +1031,7 @@
       if (emp) emp.textContent = emptyLabel();
       if (lastOnlineCount !== null) onlineEl.textContent = '· ' + lastOnlineCount + t('onlineSuffix');
       renderTypingLine();
+      refreshOverlayBtns();
     }
     applyTexts();
     boxRefreshers.push(applyTexts);
@@ -936,6 +1049,24 @@
       e.preventDefault();
       e.stopPropagation();
       if (extraCallbacks && extraCallbacks.onMinimize) extraCallbacks.onMinimize();
+    });
+    if (sizeBtn) sizeBtn.addEventListener('click', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (extraCallbacks && extraCallbacks.onCycleSize) extraCallbacks.onCycleSize();
+      refreshOverlayBtns();
+    });
+    if (alphaBtn) alphaBtn.addEventListener('click', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (extraCallbacks && extraCallbacks.onCycleAlpha) extraCallbacks.onCycleAlpha();
+      refreshOverlayBtns();
+    });
+    if (dockBtn) dockBtn.addEventListener('click', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (extraCallbacks && extraCallbacks.onToggleSide) extraCallbacks.onToggleSide();
+      refreshOverlayBtns();
     });
 
     var errTimer = null;
@@ -980,8 +1111,10 @@
     }
 
     function autoresize() {
+      var minH = isOverlay ? 30 : 40;
+      var maxH = isOverlay ? 80 : 120;
       input.style.height = 'auto';
-      input.style.height = Math.min(120, Math.max(40, input.scrollHeight)) + 'px';
+      input.style.height = Math.min(maxH, Math.max(minH, input.scrollHeight)) + 'px';
     }
 
     input.addEventListener('input', function () {
@@ -1077,6 +1210,7 @@
         dot.className = 'wc-dot ' + (s === 'online' ? 'online' : 'reconnecting');
       },
       onUser: function (u) {
+        box.classList.toggle('wc-jf-user', !!u);
         if (u) {
           nickInput.value = u;
           nickInput.readOnly = true;
@@ -1131,6 +1265,24 @@
     };
   }
 
+  var OVERLAY_PREFS_KEY = 'watchchat_overlay_prefs_v1';
+  var OVERLAY_SIZE_ORDER = ['compact', 'mini', 'normal'];
+  var OVERLAY_ALPHA_ORDER = [60, 85, 30];
+
+  function loadOverlayPrefs() {
+    var p = { size: 'compact', alpha: 60, side: 'right' };
+    try {
+      var raw = safeGet(OVERLAY_PREFS_KEY);
+      if (raw) {
+        var d = JSON.parse(raw) || {};
+        if (OVERLAY_SIZE_ORDER.indexOf(d.size) !== -1) p.size = d.size;
+        if (OVERLAY_ALPHA_ORDER.indexOf(Number(d.alpha)) !== -1) p.alpha = Number(d.alpha);
+        if (d.side === 'left' || d.side === 'right') p.side = d.side;
+      }
+    } catch (e) {}
+    return p;
+  }
+
   // Overlay widget (singleton)
   function mountOverlay() {
     if (document.getElementById('wc-overlay-launcher')) return;
@@ -1153,6 +1305,23 @@
     var suppressAutoScrollUnread = false;
 
     var badge = launcher.querySelector('.wc-badge');
+    var prefs = loadOverlayPrefs();
+
+    function applyOverlayPrefs(save) {
+      panelWrap.classList.remove('wc-size-mini', 'wc-size-compact', 'wc-size-normal');
+      panelWrap.classList.add('wc-size-' + prefs.size);
+      panelWrap.classList.toggle('wc-side-left', prefs.side === 'left');
+      launcher.classList.toggle('wc-side-left', prefs.side === 'left');
+      // Presets of background transparency (in %): 60% glass, 85% almost no panel background, 30% denser.
+      var bgA = prefs.alpha >= 80 ? 0.06 : (prefs.alpha <= 40 ? 0.66 : 0.30);
+      var bubA = prefs.alpha >= 80 ? 0.24 : (prefs.alpha <= 40 ? 0.52 : 0.38);
+      panelWrap.style.setProperty('--wc-bg', bgA.toFixed(2));
+      panelWrap.style.setProperty('--wc-bub', bubA.toFixed(2));
+      panelWrap.classList.toggle('wc-clear-bg', prefs.alpha >= 80);
+      if (save !== false) safeSet(OVERLAY_PREFS_KEY, JSON.stringify(prefs));
+    }
+
+    applyOverlayPrefs(false);
 
     function mountToFullscreen() {
       var fs = document.fullscreenElement || document.webkitFullscreenElement || null;
@@ -1192,6 +1361,21 @@
           onMinimize: function () { setOpen(false); },
           onEscape: function () { setOpen(false); },
           isOverlayOpen: function () { return isOpen; },
+          getOverlayPrefs: function () { return prefs; },
+          onCycleSize: function () {
+            var i = OVERLAY_SIZE_ORDER.indexOf(prefs.size);
+            prefs.size = OVERLAY_SIZE_ORDER[(i + 1) % OVERLAY_SIZE_ORDER.length];
+            applyOverlayPrefs(true);
+          },
+          onCycleAlpha: function () {
+            var i = OVERLAY_ALPHA_ORDER.indexOf(prefs.alpha);
+            prefs.alpha = OVERLAY_ALPHA_ORDER[(i + 1) % OVERLAY_ALPHA_ORDER.length];
+            applyOverlayPrefs(true);
+          },
+          onToggleSide: function () {
+            prefs.side = prefs.side === 'left' ? 'right' : 'left';
+            applyOverlayPrefs(true);
+          },
           onIncoming: function (m) {
             if (!isOpen) {
               unread++;
@@ -1208,6 +1392,7 @@
       isOpen = !!open;
       panelWrap.classList.toggle('open', isOpen);
       launcher.classList.toggle('open', isOpen);
+      launcher.classList.toggle('is-hidden', isOpen);
       if (isOpen) {
         unread = 0;
         updateBadges();
@@ -1227,6 +1412,13 @@
     ensureMountedAndStarted();
     document.addEventListener('fullscreenchange', mountToFullscreen);
     document.addEventListener('webkitfullscreenchange', mountToFullscreen);
+    window.addEventListener('storage', function (e) {
+      if (e.key === OVERLAY_PREFS_KEY) {
+        prefs = loadOverlayPrefs();
+        applyOverlayPrefs(false);
+        refreshAllTexts();
+      }
+    });
 
     launcher.addEventListener('click', function (e) {
       e.preventDefault();

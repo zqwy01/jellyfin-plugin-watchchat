@@ -10,9 +10,13 @@ Built-in shared chat for **Jellyfin 12** — right inside the web interface and 
 
 ## Features
 
-- **Native-feeling overlay chat** over any page and **over the video player, including fullscreen**.
+- **Compact, translucent overlay chat** over any page and **over the video player, including fullscreen**: `288×290` by default instead of a large opaque panel, soft glass background, nickname row hidden for signed-in Jellyfin users, positioned above player controls so subtitles and the center of the frame stay visible.
+- **Appearance controls in the panel header** (saved in browser `localStorage`):
+  - **size:** compact (`288×290`) → mini (`236×184`) → standard (`360×450`);
+  - **background transparency:** `60%` (translucent glass) → `85%` (almost no panel background, message bubbles with text shadow remain readable) → `30%` (denser for dark scenes);
+  - **screen side:** dock right or left.
 - **Hotkeys:** `Shift+C` (physical `C`/`С` key, works with Cyrillic layout too) toggles the overlay; `Esc` blurs input or closes the panel; `Enter` sends, `Shift+Enter` inserts a newline. Player hotkeys (Space, arrows, etc.) are blocked while typing in chat.
-- **Jellyfin top-bar button** (MUI AppBar in Jellyfin 12 and legacy `.headerRight`) plus a floating **Chat** button with an unread counter badge. While the chat page itself is open, redundant launcher buttons hide automatically.
+- **Jellyfin top-bar button** (MUI AppBar in Jellyfin 12 and legacy `.headerRight`) plus a small floating circular button (`36×36`) with an unread counter badge that hides while the panel is open. While the chat page itself is open, redundant launcher buttons hide automatically.
 - **Automatic nickname from Jellyfin profile:** when a user is signed in to Jellyfin, the nickname is taken from their Jellyfin account and cannot be spoofed via the `nick` field (the server overrides it). Guests (only if allowed by settings) get an editable nickname.
 - **Online counter**, **"typing…" indicator** and **unread badges** (overlay button and top-bar icon).
 - **Persistent shared history** saved to `<config>/data/watchchat/history.json` and loaded on startup.

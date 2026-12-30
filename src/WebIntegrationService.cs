@@ -18,8 +18,10 @@ public sealed class WebIntegrationService : IHostedService, IDisposable
     private static string Tag
         => "<script defer=\"defer\" src=\"/WatchChat/script.js?v=" + ScriptVersion + "\"></script>";
 
+    // Also removes legacy hot-deploy override tags (/web/watchchat-ui-*.js) left from zero-downtime updates,
+    // so after a restart the canonical embedded script tag is the single source of truth.
     private static readonly Regex ExistingTagsRegex = new Regex(
-        "<script\\b[^>]*\\bsrc=[\"'][^\"']*(?:/chat/(?:chat-core|widget)\\.js|/WatchChat/(?:script|client)\\.js)[^\"']*[\"'][^>]*>\\s*</script>",
+        "<script\\b[^>]*\\bsrc=[\"'][^\"']*(?:/chat/(?:chat-core|widget)\\.js|/WatchChat/(?:script|client)\\.js|/web/watchchat-ui-[^\"']*\\.js)[^\"']*[\"'][^>]*>\\s*</script>",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     private readonly IApplicationPaths _appPaths;

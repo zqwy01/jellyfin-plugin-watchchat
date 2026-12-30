@@ -52,7 +52,7 @@
       standaloneBack: '← Вернуться в Jellyfin',
       cfgTitle: 'Чат совместного просмотра',
       cfgOpenTab: 'Открыть в отдельной вкладке ↗',
-      cfgHint: 'Общайтесь прямо во время фильма: на любом экране Jellyfin есть кнопка «Чат» (маленький кружок поверх видео и иконка в верхней панели), а клавиши <b>Shift+C</b> открывают и сворачивают компактный полупрозрачный чат поверх видео — в том числе в полноэкранном режиме. Панель можно <b>перетаскивать за шапку</b> в любое место экрана (двойной клик по шапке возвращает к краю), а сама она сворачивается, когда фокус уходит из неё или вы нажимаете вне неё. В шапке панели также можно менять её размер, прозрачность фона и сторону экрана. Сообщения синхронизируются у всех участников.',
+      cfgHint: 'Общайтесь прямо во время фильма: на любом экране Jellyfin есть кнопка «Чат», а клавиши <b>Shift+C</b> открывают и сворачивают компактный полупрозрачный чат поверх видео. В <b>полноэкранном режиме</b> чат работает как на стримах YouTube: встаёт вертикальной колонкой <b>слева</b> — в левую чёрную полосу на широких экранах (не закрывая 16:9 картинку вообще) или полупрозрачной панелью у левого края над кнопками плеера на экранах 16:9. Кнопка стороны в шапке переключает «слева/справа» для полного экрана, панель также можно <b>перетаскивать за шапку</b> (двойной клик по шапке возвращает в док). Панель сама сворачивается при потере фокуса или клике вне неё. В шапке также меняются размер и прозрачность фона. Сообщения синхронизируются у всех участников.',
       cfgAdminTitle: 'Настройки чата (администратор)',
       cfgInjectLabel: 'Показывать кнопку чата в веб-интерфейсе Jellyfin',
       cfgAuthLabel: 'Разрешать чат только вошедшим в профиль Jellyfin пользователям',
@@ -105,7 +105,7 @@
       standaloneBack: '← Back to Jellyfin',
       cfgTitle: 'Watch Party Chat',
       cfgOpenTab: 'Open in a separate tab ↗',
-      cfgHint: 'Chat while watching: a <b>Chat</b> button is available on Jellyfin screens (small floating circle and an icon in the top bar), and <b>Shift+C</b> toggles a compact, translucent chat over the video — including fullscreen. You can <b>drag the panel by its header</b> anywhere on screen (double-click header to dock back to the edge); it collapses automatically when focus leaves it or when you click outside it. Use the panel header buttons to change size, background transparency and screen side. Messages are synced for everyone.',
+      cfgHint: 'Chat while watching: a <b>Chat</b> button is available on Jellyfin screens, and <b>Shift+C</b> toggles a compact, translucent chat over the video. In <b>fullscreen</b> chat works like YouTube Live streams: it docks as a vertical column on the <b>left</b> — inside the left black bar on ultrawide screens (never covering a 16:9 picture) or as a translucent column at the left edge above player controls on 16:9 screens. The header side button switches left/right for fullscreen, and you can also <b>drag the panel by its header</b> (double-click header to re-dock). It collapses automatically when focus leaves it or when you click outside it. Header buttons also change size and transparency. Messages are synced for everyone.',
       cfgAdminTitle: 'Chat settings (administrator)',
       cfgInjectLabel: 'Show the chat button in the Jellyfin web interface',
       cfgAuthLabel: 'Allow chat only for users signed in to a Jellyfin profile',
@@ -335,6 +335,9 @@
       '.wc-mode-overlay .wc-head .wc-actions{cursor:default;}',
       '.wc-panel-wrap.wc-dragging{transition:none;user-select:none;-webkit-user-select:none;}',
       '.wc-panel-wrap.wc-dragging .wc-box{box-shadow:0 12px 32px rgba(0,0,0,.42);border-color:rgba(120,210,250,.35);}',
+      '.wc-panel-wrap.wc-fs-dock .wc-mb{font-size:13px;line-height:1.36;}',
+      '.wc-panel-wrap.wc-fs-dock .wc-msgs{padding:8px 10px;gap:7px;}',
+      '.wc-panel-wrap.wc-fs-dock .wc-m{max-width:96%;}',
       '.wc-mode-overlay .wc-title{gap:5px;font-size:12px;}',
       '.wc-mode-overlay .wc-title-ico svg{width:16px;height:16px;}',
       '.wc-mode-overlay .wc-title-text{font-size:12px;font-weight:600;text-shadow:0 1px 3px rgba(0,0,0,.8);}',
@@ -1277,7 +1280,7 @@
   var OVERLAY_ALPHA_ORDER = [60, 85, 30];
 
   function loadOverlayPrefs() {
-    var p = { size: 'compact', alpha: 60, side: 'right', pos: null };
+    var p = { size: 'compact', alpha: 60, side: 'right', fsSide: 'left', pos: null };
     try {
       var raw = safeGet(OVERLAY_PREFS_KEY);
       if (raw) {
@@ -1285,6 +1288,7 @@
         if (OVERLAY_SIZE_ORDER.indexOf(d.size) !== -1) p.size = d.size;
         if (OVERLAY_ALPHA_ORDER.indexOf(Number(d.alpha)) !== -1) p.alpha = Number(d.alpha);
         if (d.side === 'left' || d.side === 'right') p.side = d.side;
+        if (d.fsSide === 'left' || d.fsSide === 'right') p.fsSide = d.fsSide;
         if (d.pos && isFinite(Number(d.pos.x)) && isFinite(Number(d.pos.y))) {
           p.pos = { x: Number(d.pos.x), y: Number(d.pos.y) };
         }
@@ -1313,9 +1317,76 @@
     var isOpen = false;
     var boxApi = null;
     var suppressAutoScrollUnread = false;
+    var fsCustomPos = null; // manual drag position inside current fullscreen session
 
     var badge = launcher.querySelector('.wc-badge');
     var prefs = loadOverlayPrefs();
+
+    function isFsMode() {
+      return !!(document.fullscreenElement || document.webkitFullscreenElement);
+    }
+
+    // Actual on-screen rectangle of the video picture (object-fit: contain aware),
+    // so on ultrawide screens with a 16:9 stream we can use the free side bar without covering the frame.
+    function getVideoPictureRect(vw, vh) {
+      var vids = document.querySelectorAll('video');
+      var bestV = null, bestRect = null, bestArea = 0;
+      for (var i = 0; i < vids.length; i++) {
+        var v = vids[i];
+        if (!v.getClientRects || !v.getClientRects().length) continue;
+        var r = v.getBoundingClientRect();
+        var a = r.width * r.height;
+        if (r.width > 0 && r.height > 0 && a > bestArea) { bestArea = a; bestRect = r; bestV = v; }
+      }
+      var va = 16 / 9; // 16:9 stream assumption until metadata arrives
+      if (bestV && bestV.videoWidth > 0 && bestV.videoHeight > 0) va = bestV.videoWidth / bestV.videoHeight;
+      var box = bestRect || { left: 0, top: 0, width: vw, height: vh };
+      var ba = box.width / box.height;
+      var w, h, l, t;
+      if (ba > va) {
+        h = box.height; w = h * va;
+        l = box.left + (box.width - w) / 2; t = box.top;
+      } else {
+        w = box.width; h = w / va;
+        l = box.left; t = box.top + (box.height - h) / 2;
+      }
+      return { left: l, top: t, right: l + w, bottom: t + h, width: w, height: h };
+    }
+
+    // YouTube-Live-style side column geometry for fullscreen.
+    function computeFsDockRect(vw, vh) {
+      var side = prefs.fsSide === 'right' ? 'right' : 'left';
+      var preset = prefs.size === 'mini'
+        ? { bw: 248, hFrac: 0.36, hMax: 260, barHFrac: 0.56 }
+        : (prefs.size === 'normal'
+          ? { bw: 344, hFrac: 0.80, hMax: 780, barHFrac: 1 }
+          : { bw: 300, hFrac: 0.60, hMax: 560, barHFrac: 1 });
+
+      var frame = getVideoPictureRect(vw, vh);
+      var margin = side === 'left' ? frame.left : (vw - frame.right);
+
+      // Case 1: wide screen with free black bar next to the picture (e.g. 21:9 screen + 16:9 video) —
+      // put the chat column fully inside the black bar so the video is never overlapped.
+      if (margin >= 256) {
+        var bwBar = Math.max(220, Math.min(preset.bw, Math.floor(margin - 24)));
+        var availH = Math.max(160, vh - 16 - 84); // keep Jellyfin bottom OSD controls clickable
+        var bhBar = Math.min(availH, Math.round(availH * (preset.barHFrac >= 1 ? 1 : preset.barHFrac)));
+        var lxBar = side === 'left'
+          ? Math.max(8, Math.round((margin - bwBar) / 2))
+          : Math.round(vw - margin + (margin - bwBar) / 2);
+        lxBar = Math.max(0, Math.min(vw - bwBar, lxBar));
+        return { left: lxBar, top: 16, width: bwBar, height: bhBar, inBar: true };
+      }
+
+      // Case 2: 16:9 screen — translucent docked column at the chosen edge, above player controls and clear of subtitles.
+      var width = Math.max(200, Math.min(preset.bw, vw - 24));
+      var bottomGap = vw <= 640 ? 84 : 96;
+      var height = Math.min(Math.round(vh * preset.hFrac), preset.hMax);
+      height = Math.min(height, Math.max(150, vh - bottomGap - 12));
+      var top = Math.max(8, vh - bottomGap - height);
+      var left = side === 'left' ? 12 : Math.max(0, vw - width - 12);
+      return { left: left, top: top, width: width, height: height, inBar: false };
+    }
 
     function clampOverlayPos(x, y) {
       var w = panelWrap.offsetWidth || parseFloat(window.getComputedStyle(panelWrap).getPropertyValue('--wc-w')) || 288;
@@ -1328,6 +1399,26 @@
     }
 
     function applyOverlayPosition() {
+      var fs = isFsMode();
+      panelWrap.classList.toggle('wc-fs-dock', fs);
+      if (fs) {
+        var vw = window.innerWidth || document.documentElement.clientWidth || 1280;
+        var vh = window.innerHeight || document.documentElement.clientHeight || 720;
+        var r = computeFsDockRect(vw, vh);
+        panelWrap.style.width = r.width + 'px';
+        panelWrap.style.height = r.height + 'px';
+        panelWrap.classList.toggle('wc-fs-blackbar', !!r.inBar);
+        var pos = fsCustomPos ? clampOverlayPos(fsCustomPos.x, fsCustomPos.y) : { x: r.left, y: r.top };
+        panelWrap.style.left = Math.round(pos.x) + 'px';
+        panelWrap.style.top = Math.round(pos.y) + 'px';
+        panelWrap.style.right = 'auto';
+        panelWrap.style.bottom = 'auto';
+        return;
+      }
+
+      panelWrap.style.removeProperty('width');
+      panelWrap.style.removeProperty('height');
+      panelWrap.classList.remove('wc-fs-blackbar');
       if (prefs.pos) {
         var c = clampOverlayPos(prefs.pos.x, prefs.pos.y);
         prefs.pos = c;
@@ -1343,11 +1434,15 @@
       }
     }
 
+    function effectiveSide() {
+      return isFsMode() ? (prefs.fsSide === 'right' ? 'right' : 'left') : prefs.side;
+    }
+
     function applyOverlayPrefs(save) {
       panelWrap.classList.remove('wc-size-mini', 'wc-size-compact', 'wc-size-normal');
       panelWrap.classList.add('wc-size-' + prefs.size);
-      panelWrap.classList.toggle('wc-side-left', prefs.side === 'left');
-      launcher.classList.toggle('wc-side-left', prefs.side === 'left');
+      panelWrap.classList.toggle('wc-side-left', effectiveSide() === 'left');
+      launcher.classList.toggle('wc-side-left', effectiveSide() === 'left');
       // Presets of background transparency (in %): 60% glass, 85% almost no panel background, 30% denser.
       var bgA = prefs.alpha >= 80 ? 0.06 : (prefs.alpha <= 40 ? 0.66 : 0.30);
       var bubA = prefs.alpha >= 80 ? 0.24 : (prefs.alpha <= 40 ? 0.52 : 0.38);
@@ -1355,7 +1450,10 @@
       panelWrap.style.setProperty('--wc-bub', bubA.toFixed(2));
       panelWrap.classList.toggle('wc-clear-bg', prefs.alpha >= 80);
       applyOverlayPosition();
-      if (save !== false) safeSet(OVERLAY_PREFS_KEY, JSON.stringify(prefs));
+      if (save !== false) {
+        safeSet(OVERLAY_PREFS_KEY, JSON.stringify(prefs));
+        if (typeof refreshAllTexts === 'function') refreshAllTexts();
+      }
     }
 
     function setupPanelDrag() {
@@ -1383,7 +1481,8 @@
           drag.moved = true;
           panelWrap.classList.add('wc-dragging');
         }
-        prefs.pos = clampOverlayPos(drag.ox + dx, drag.oy + dy);
+        var next = clampOverlayPos(drag.ox + dx, drag.oy + dy);
+        if (isFsMode()) fsCustomPos = next; else prefs.pos = next;
         applyOverlayPrefs(false);
       });
 
@@ -1392,7 +1491,7 @@
         var moved = drag.moved;
         drag = null;
         panelWrap.classList.remove('wc-dragging');
-        if (moved) applyOverlayPrefs(true);
+        if (moved && !isFsMode()) applyOverlayPrefs(true);
       }
 
       headEl.addEventListener('pointerup', finishDrag);
@@ -1403,15 +1502,16 @@
         if (e.target && e.target.closest && e.target.closest('.wc-actions')) return;
         e.preventDefault();
         e.stopPropagation();
-        prefs.pos = null;
+        if (isFsMode()) fsCustomPos = null; else prefs.pos = null;
         applyOverlayPrefs(true);
       });
 
       var resizeTimer = null;
       window.addEventListener('resize', function () {
-        if (!prefs.pos) return;
         if (resizeTimer) clearTimeout(resizeTimer);
-        resizeTimer = setTimeout(function () { if (prefs.pos) applyOverlayPrefs(false); }, 60);
+        resizeTimer = setTimeout(function () {
+          if (isFsMode() || prefs.pos) applyOverlayPrefs(false);
+        }, 60);
       });
     }
 
@@ -1419,7 +1519,9 @@
 
     function mountToFullscreen() {
       var fs = document.fullscreenElement || document.webkitFullscreenElement || null;
-      var parent = (fs && fs.nodeType === 1) ? fs : document.body;
+      // Replaced/leaf elements (e.g. native <video> fullscreen) do not render HTML children.
+      var canContainHtml = fs && fs.nodeType === 1 && !/^(VIDEO|AUDIO|IMG|CANVAS|IFRAME|OBJECT|EMBED|INPUT|BUTTON|SELECT|TEXTAREA)$/i.test(fs.tagName);
+      var parent = canContainHtml ? fs : document.body;
       if (!parent) return;
       if (panelWrap.parentNode !== parent) {
         parent.appendChild(panelWrap);
@@ -1455,7 +1557,9 @@
           onMinimize: function () { setOpen(false); },
           onEscape: function () { setOpen(false); },
           isOverlayOpen: function () { return isOpen; },
-          getOverlayPrefs: function () { return prefs; },
+          getOverlayPrefs: function () {
+            return { size: prefs.size, alpha: prefs.alpha, side: effectiveSide() };
+          },
           onCycleSize: function () {
             var i = OVERLAY_SIZE_ORDER.indexOf(prefs.size);
             prefs.size = OVERLAY_SIZE_ORDER[(i + 1) % OVERLAY_SIZE_ORDER.length];
@@ -1467,8 +1571,13 @@
             applyOverlayPrefs(true);
           },
           onToggleSide: function () {
-            prefs.side = prefs.side === 'left' ? 'right' : 'left';
-            prefs.pos = null; // dock button snaps back to screen edge
+            if (isFsMode()) {
+              prefs.fsSide = prefs.fsSide === 'left' ? 'right' : 'left';
+              fsCustomPos = null;
+            } else {
+              prefs.side = prefs.side === 'left' ? 'right' : 'left';
+              prefs.pos = null;
+            }
             applyOverlayPrefs(true);
           },
           onIncoming: function (m) {
@@ -1509,10 +1618,18 @@
     ensureMountedAndStarted();
     function onFsChange() {
       mountToFullscreen();
-      if (prefs.pos) applyOverlayPrefs(false);
+      fsCustomPos = null; // fresh YouTube-style dock on entering fullscreen
+      applyOverlayPrefs(false);
+      if (typeof refreshAllTexts === 'function') refreshAllTexts();
     }
     document.addEventListener('fullscreenchange', onFsChange);
     document.addEventListener('webkitfullscreenchange', onFsChange);
+    // Re-evaluate pillarbox geometry once video dimensions become known.
+    document.addEventListener('loadedmetadata', function (e) {
+      if (isFsMode() && !fsCustomPos && e.target && e.target.tagName === 'VIDEO') {
+        applyOverlayPrefs(false);
+      }
+    }, true);
     window.addEventListener('storage', function (e) {
       if (e.key === OVERLAY_PREFS_KEY) {
         prefs = loadOverlayPrefs();

@@ -27,6 +27,7 @@ Built-in shared chat for **Jellyfin 12** — right inside the web interface and 
 - **Persistent shared history** saved to `<config>/data/watchchat/history.json` and loaded on startup.
 - **Admin tools:** clear chat history for everyone (admin-only) and manage settings from the page.
 - **Chat page in Jellyfin:** added to the main menu (`Chat` / `Чат`) and available in the plugin dashboard; also works as a **standalone full-page chat** at `/WatchChat/`.
+- **Two-way E2EE messenger bridge (optional):** a companion container (`bridge/`) connects a bot account in a [`self-hosted-chat`](https://github.com/zqwy01/self-hosted-chat) E2EE messenger to WatchChat. Messages posted in Jellyfin appear in a dedicated messenger group from the bot as `Nick: text`; messages from real messenger members appear in WatchChat with their real names (media posts show compact "see in messenger" placeholders). Viewers can chat in WatchChat **without a messenger account**. A **Messenger button inside the chat panel header** (overlay, inline page, standalone `/WatchChat/` — never Jellyfin's top bar) opens a compact popover with **Open in messenger**, a **join link for new members**, and **one-click invite copy**. Hidden automatically when no bridge/URLs are configured.
 
 ## Screens & URLs
 
@@ -87,6 +88,11 @@ Settings are available on the **Chat** page (administrators see the settings blo
 | `InjectIntoWebClient` | `true` | Adds `<script defer="defer" src="/WatchChat/script.js?v=1.0.2"></script>` to Jellyfin's `jellyfin-web/index.html` so the overlay works on every page. The plugin re-checks and re-applies this tag every 30 seconds (useful after updating Jellyfin). Disable to remove the tag. |
 | `RequireJellyfinAuth` | **`true`** | When enabled, **only users signed in to a Jellyfin profile** can read messages (`poll`), send messages (`send`) and post typing indicators (`typing`). Unauthenticated requests receive HTTP `401` (`code: "auth_required"`). If disabled, guests with access to the URL can read and write under custom nicknames. |
 | `MaxHistory` | `500` | Number of messages kept in memory and on disk (`50`–`5000`). |
+| `MessengerEnabled` | `true` | Master switch for the Messenger bridge button in the chat panel header. The button still only appears when a group or invite URL is available. |
+| `MessengerGroupUrl` | `""` | Optional group URL (`https://.../c/<chatId>`). When empty, the client auto-discovers a nearby `watchchat-bridge` via `GET http://<jellyfin-host>:18992/bridge-info` (HTTP pages), then falls back to `window.WC_MESSENGER` if set. |
+| `MessengerInviteUrl` | `""` | Optional multi-invite URL (`https://.../j#...`) for the invite link and "Copy invite" button. |
+
+URL priority: `/WatchChat/messenger` admin settings → `window.WC_MESSENGER` → local bridge `/bridge-info`. Set the URLs explicitly in admin settings when opening Jellyfin over **HTTPS** (browsers block mixed-content requests to an `http://…:18992` bridge).
 
 ### ⚠️ Important: security on internet-exposed servers
 
@@ -111,7 +117,8 @@ Settings are available on the **Chat** page (administrators see the settings blo
 | Method | Path | Description |
 | --- | --- | --- |
 | `GET` | `/WatchChat/health` | `{ ok, online, plugin, version }` (no auth required) |
-| `GET` | `/WatchChat/poll?cid=…&since=…&epoch=…&timeout=…` | Long-poll for messages, online count, typing users, current user (`user`) and admin flag (`admin`). Returns `401` with `code: "auth_required"` when login is required. |
+| `GET` | `/WatchChat/poll?cid=…&since=…&epoch=…&timeout=…` | Long-poll for messages, online count, typing users, current user (`user`) and admin flag (`admin`). `bridge=1` long-polls without marking the caller online (used by the bridge bot). Returns `401` with `code: "auth_required"` when login is required. |
+| `GET` | `/WatchChat/messenger` | `{ ok, enabled, groupUrl, inviteUrl }` — bridge button configuration for the client (URL values sanitized to `http(s)://`, `Cache-Control: no-store`). |
 | `POST` | `/WatchChat/send` | JSON `{ cid, nick, text }` → `{ ok, error?, code?, message? }`. Nick is replaced by Jellyfin username if signed in. Rate limit: 15 messages per 10 seconds per user/IP. |
 | `POST` | `/WatchChat/typing` | JSON `{ cid, nick }` — updates typing indicator (6 s TTL). |
 | `POST` | `/WatchChat/clear` | Clears history (admin only). |
@@ -138,6 +145,27 @@ The resulting `dist/watchchat-1.0.2.zip` contains `Jellyfin.Plugin.WatchChat.dll
 
 Releases are automated by GitHub Actions (`.github/workflows/release.yml`): pushing a tag `v*` builds the plugin, creates the release zip, publishes the GitHub Release and updates `manifest.json`.
 
+### Messenger bridge (`bridge/`)
+
+The bridge (`bridge/`) runs as a separate Docker container and does not modify the messenger server. Prebuilt `bridge/dist/page.bundle.js` is committed, so to run it you only need Docker:
+
+```bash
+cd bridge
+# Optional: configure URLs, host data dir and names
+# cp /dev/null .env  (see bridge/README.md for variables)
+docker compose up -d --build
+```
+
+To rebuild `dist/page.bundle.js` from sources after changing `src/page.ts` you need Node 24+ and a checkout of `self-hosted-chat` (tested on `2d2c5d2`, v1.18.0):
+
+```bash
+cd bridge
+npm ci
+SHC_SRC_DIR=/path/to/self-hosted-chat npm run build
+```
+
+Full setup, invite, security and troubleshooting guide: [`bridge/README.md`](bridge/README.md).
+
 ## Project layout
 
 - `src/ChatController.cs` — HTTP API endpoints and auth checks.
@@ -145,7 +173,8 @@ Releases are automated by GitHub Actions (`.github/workflows/release.yml`): push
 - `src/Plugin.cs`, `src/PluginConfiguration.cs`, `src/ServiceRegistrator.cs` — Jellyfin plugin boilerplate and DI registration.
 - `src/WebIntegrationService.cs` — safe script injection/removal in `index.html`.
 - `src/Pages/configPage.html`, `src/Pages/standalone.html` — embedded HTML pages.
-- `src/Web/chat-client.js` — embedded web client (overlay, floating launcher, RU/EN localization).
+- `src/Web/chat-client.js` — embedded web client (overlay, floating launcher, messenger popover, RU/EN localization).
+- `bridge/` — optional Dockerized two-way E2EE messenger bridge (Chromium + official `self-hosted-chat` Engine, keys stay in persistent browser profile).
 - `manifest.json` — Jellyfin plugin repository manifest pointing to GitHub Release zips.
 
 ## License

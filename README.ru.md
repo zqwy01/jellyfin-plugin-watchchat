@@ -27,6 +27,7 @@
 - **Общая сохраняемая история:** хранится в `<config>/data/watchchat/history.json` и загружается после перезапуска.
 - **Инструменты администратора:** очистка истории чата у всех участников (только для админов) и настройки на странице чата.
 - **Страница чата в Jellyfin:** добавляется в главное меню (`Чат` / `Chat`) и доступна через страницу плагина в дашборде; также есть **отдельная полноэкранная страница** `/WatchChat/`.
+- **Двусторонний мост в E2EE-мессенджер (опционально):** отдельный контейнер (`bridge/`) подключает бота в мессенджере [`self-hosted-chat`](https://github.com/zqwy01/self-hosted-chat) к WatchChat. Сообщения из Jellyfin приходят в отдельную группу мессенджера от бота в виде `Ник: текст`; сообщения реальных участников мессенджера попадают в WatchChat с их настоящими именами (для фото/файлов/голосовых — аккуратные плашки «смотрите в мессенджере»). Зрителям **не нужен аккаунт в мессенджере**, чтобы общаться в оверлее Jellyfin. **Кнопка мессенджера в шапке панели чата** (оверлей, страница плагина, отдельная `/WatchChat/` — не в верхней панели Jellyfin) открывает компактный поповер: «Открыть в мессенджере», ссылка для вступления новых участников и копирование приглашения в один клик. Если мост/ссылки не настроены, кнопка скрыта.
 
 ## Где открыть чат
 
@@ -86,6 +87,11 @@
 | `InjectIntoWebClient` | `true` | Вставляет `<script defer="defer" src="/WatchChat/script.js?v=1.0.2"></script>` в `jellyfin-web/index.html`, чтобы чат работал на всех страницах Jellyfin. Плагин проверяет наличие тега каждые 30 секунд (полезно после обновления самого Jellyfin). При выключении тег удаляется. |
 | `RequireJellyfinAuth` | **`true`** | Когда включено, **читать сообщения (`poll`), отправлять их (`send`) и слать «печатает…» (`typing`) могут только вошедшие в профиль Jellyfin пользователи**. Анонимным возвращается HTTP `401` (`code: "auth_required"`), а клиент показывает аккуратную подсказку войти. Если выключено — гости с доступом к URL могут читать и писать под своими никами. |
 | `MaxHistory` | `500` | Сколько сообщений хранить в памяти и на диске (`50`–`5000`). |
+| `MessengerEnabled` | `true` | Главный переключатель кнопки мессенджера в шапке панели чата. Сама кнопка появляется, только если известна ссылка на группу или приглашение. |
+| `MessengerGroupUrl` | `""` | Ссылка на группу мессенджера (`https://.../c/<chatId>`). Если пусто, клиент пытается найти локальный `watchchat-bridge` через `GET http://<хост-jellyfin>:18992/bridge-info` (на HTTP-страницах) или читает `window.WC_MESSENGER`, если задан. |
+| `MessengerInviteUrl` | `""` | Мульти-инвайт ссылка мессенджера (`https://.../j#...`) для вступления и кнопки «Скопировать ссылку-приглашение». |
+
+Приоритет ссылок: настройки админа `/WatchChat/messenger` → `window.WC_MESSENGER` → `/bridge-info` локального моста. При открытии Jellyfin по **HTTPS** заполните URL в настройках плагина явно — браузер блокирует mixed-content запросы к `http://…:18992`.
 
 ### ⚠️ Важно: безопасность при открытом доступе из интернета
 
@@ -110,7 +116,8 @@
 | Метод | Путь | Описание |
 | --- | --- | --- |
 | `GET` | `/WatchChat/health` | `{ ok, online, plugin, version }` (доступно без входа) |
-| `GET` | `/WatchChat/poll?cid=…&since=…&epoch=…&timeout=…` | Long-poll сообщений, онлайна, «печатает», текущего пользователя (`user`) и флага админа (`admin`). Без входа при `RequireJellyfinAuth=true` — `401` с `code: "auth_required"`. |
+| `GET` | `/WatchChat/poll?cid=…&since=…&epoch=…&timeout=…` | Long-poll сообщений, онлайна, «печатает», текущего пользователя (`user`) и флага админа (`admin`). Параметр `bridge=1` не учитывает вызывающего в счётчике онлайна (используется ботом моста). Без входа при `RequireJellyfinAuth=true` — `401` с `code: "auth_required"`. |
+| `GET` | `/WatchChat/messenger` | `{ ok, enabled, groupUrl, inviteUrl }` — настройки кнопки мессенджера для клиента (URL проверяются на `http(s)://`, `Cache-Control: no-store`). |
 | `POST` | `/WatchChat/send` | JSON `{ cid, nick, text }` → `{ ok, error?, code?, message? }`. Для вошедших `nick` заменяется именем пользователя Jellyfin. Лимит: 15 сообщений за 10 секунд на пользователя/IP. |
 | `POST` | `/WatchChat/typing` | JSON `{ cid, nick }` — индикатор «печатает» (TTL 6 с). |
 | `POST` | `/WatchChat/clear` | Очистка истории (только админ). |
@@ -137,6 +144,26 @@ python3 scripts/build_package.py \
 
 Релизы собираются автоматически через GitHub Actions (`.github/workflows/release.yml`): при пуше тега `v*` workflow собирает плагин, упаковывает zip, публикует GitHub Release и обновляет `manifest.json`.
 
+### Мост в мессенджер (`bridge/`)
+
+Мост (`bridge/`) запускается отдельным Docker-контейнером и не изменяет сервер мессенджера. Готовый `bridge/dist/page.bundle.js` уже лежит в репозитории, поэтому для запуска нужен только Docker:
+
+```bash
+cd bridge
+# При необходимости создайте .env с PUBLIC_MSGR_URL, BRIDGE_DATA_DIR_HOST и др. (см. bridge/README.md)
+docker compose up -d --build
+```
+
+Чтобы пересобрать `dist/page.bundle.js` после правок `src/page.ts`, нужны Node 24+ и исходники `self-hosted-chat` (проверено на `2d2c5d2`, v1.18.0):
+
+```bash
+cd bridge
+npm ci
+SHC_SRC_DIR=/path/to/self-hosted-chat npm run build
+```
+
+Подробная инструкция по запуску, приглашениям, безопасности и диагностике: [`bridge/README.md`](bridge/README.md).
+
 ## Структура проекта
 
 - `src/ChatController.cs` — HTTP API и проверки авторизации/прав.
@@ -144,7 +171,8 @@ python3 scripts/build_package.py \
 - `src/Plugin.cs`, `src/PluginConfiguration.cs`, `src/ServiceRegistrator.cs` — каркас плагина Jellyfin и регистрация DI.
 - `src/WebIntegrationService.cs` — аккуратная встройка/удаление `<script>` в `index.html`.
 - `src/Pages/configPage.html`, `src/Pages/standalone.html` — встроенные HTML-страницы.
-- `src/Web/chat-client.js` — встроенный веб-клиент (оверлей, кнопка в шапке MUI, локализация RU/EN).
+- `src/Web/chat-client.js` — встроенный веб-клиент (оверлей, плавающая кнопка, поповер мессенджера, локализация RU/EN).
+- `bridge/` — опциональный Docker-мост в E2EE-мессенджер (Chromium + официальный Engine `self-hosted-chat`, ключи не покидают профиль браузера).
 - `manifest.json` — манифест репозитория плагинов Jellyfin со ссылками на zip в GitHub Releases.
 
 ## Лицензия

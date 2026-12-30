@@ -61,6 +61,30 @@ public sealed class SettingsDto
 
     [JsonPropertyName("isAdmin")]
     public bool IsAdmin { get; set; }
+
+    [JsonPropertyName("messengerEnabled")]
+    public bool MessengerEnabled { get; set; } = true;
+
+    [JsonPropertyName("messengerGroupUrl")]
+    public string MessengerGroupUrl { get; set; } = "";
+
+    [JsonPropertyName("messengerInviteUrl")]
+    public string MessengerInviteUrl { get; set; } = "";
+}
+
+public sealed class MessengerDto
+{
+    [JsonPropertyName("ok")]
+    public bool Ok { get; set; } = true;
+
+    [JsonPropertyName("enabled")]
+    public bool Enabled { get; set; }
+
+    [JsonPropertyName("groupUrl")]
+    public string GroupUrl { get; set; } = "";
+
+    [JsonPropertyName("inviteUrl")]
+    public string InviteUrl { get; set; } = "";
 }
 
 [ApiController]
@@ -122,12 +146,29 @@ public sealed class ChatController : ControllerBase
         return Ok(new HealthResponse { Online = _store.OnlineCount(), Version = version });
     }
 
+    [HttpGet("messenger")]
+    public IActionResult GetMessenger()
+    {
+        Response.Headers["Cache-Control"] = "no-store";
+        var cfg = Plugin.Instance?.Configuration;
+        string groupUrl = SanitizeHttpUrl(cfg?.MessengerGroupUrl);
+        string inviteUrl = SanitizeHttpUrl(cfg?.MessengerInviteUrl);
+        bool enabled = cfg?.MessengerEnabled ?? true;
+        return Ok(new MessengerDto
+        {
+            Enabled = enabled,
+            GroupUrl = groupUrl,
+            InviteUrl = inviteUrl
+        });
+    }
+
     [HttpGet("poll")]
     public async Task<IActionResult> Poll(
         [FromQuery(Name = "cid")] string? cid,
         [FromQuery(Name = "since")] long? since,
         [FromQuery(Name = "epoch")] long? epoch,
-        [FromQuery(Name = "timeout")] int timeout = 12000)
+        [FromQuery(Name = "timeout")] int timeout = 12000,
+        [FromQuery(Name = "bridge")] int bridge = 0)
     {
         string lang = GetLang();
         var user = await GetUserInfoAsync().ConfigureAwait(false);
@@ -143,7 +184,7 @@ public sealed class ChatController : ControllerBase
 
         try
         {
-            var result = await _store.PollAsync(cid, since, epoch, timeout, HttpContext.RequestAborted).ConfigureAwait(false);
+            var result = await _store.PollAsync(cid, since, epoch, timeout, HttpContext.RequestAborted, bridge == 1).ConfigureAwait(false);
             result.User = user.Username;
             result.Admin = user.IsAdmin;
             return Ok(result);
@@ -248,6 +289,12 @@ public sealed class ChatController : ControllerBase
             cfg.MaxHistory = Math.Clamp(mhVal2, 50, 5000);
         }
 
+        if (TryGetBool(body, out bool msgrEnabled, "messengerEnabled", "MessengerEnabled")) cfg.MessengerEnabled = msgrEnabled;
+        string? msgrGroup = ReadString(body, "messengerGroupUrl", "MessengerGroupUrl");
+        if (msgrGroup != null) cfg.MessengerGroupUrl = SanitizeHttpUrl(msgrGroup);
+        string? msgrInvite = ReadString(body, "messengerInviteUrl", "MessengerInviteUrl");
+        if (msgrInvite != null) cfg.MessengerInviteUrl = SanitizeHttpUrl(msgrInvite);
+
         Plugin.Instance.UpdateConfiguration(cfg);
         try
         {
@@ -278,8 +325,23 @@ public sealed class ChatController : ControllerBase
             InjectIntoWebClient = cfg?.InjectIntoWebClient ?? true,
             MaxHistory = cfg?.MaxHistory ?? 500,
             RequireJellyfinAuth = cfg?.RequireJellyfinAuth ?? true,
-            IsAdmin = isAdmin
+            IsAdmin = isAdmin,
+            MessengerEnabled = cfg?.MessengerEnabled ?? true,
+            MessengerGroupUrl = SanitizeHttpUrl(cfg?.MessengerGroupUrl),
+            MessengerInviteUrl = SanitizeHttpUrl(cfg?.MessengerInviteUrl)
         };
+    }
+
+    private static string SanitizeHttpUrl(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw)) return "";
+        string s = raw.Trim();
+        if (s.Length > 2048) return "";
+        if (s.IndexOfAny(new[] { ' ', '\t', '\r', '\n' }) >= 0) return "";
+        if (!s.StartsWith("https://", StringComparison.OrdinalIgnoreCase) && !s.StartsWith("http://", StringComparison.OrdinalIgnoreCase)) return "";
+        if (!Uri.TryCreate(s, UriKind.Absolute, out Uri? uri)) return "";
+        if (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps) return "";
+        return s;
     }
 
     private static bool TryGetBool(JsonElement obj, out bool value, params string[] names)

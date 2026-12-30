@@ -12,6 +12,7 @@
     .watchchat-plugin-page .wc-p-row label { cursor: pointer; user-select: none; }
     .watchchat-plugin-page .wc-p-sub { margin: -4px 0 8px 26px; font-size: .84em; color: #9aa3b5; line-height: 1.4; }
     .watchchat-plugin-page .wc-p-num { width: 110px; padding: 7px 10px; border-radius: 7px; border: 1px solid rgba(255,255,255,.2); background: rgba(0,0,0,.25); color: inherit; font-size: .95em; }
+    .watchchat-plugin-page .wc-p-text { flex: 1 1 320px; max-width: 640px; padding: 7px 10px; border-radius: 7px; border: 1px solid rgba(255,255,255,.2); background: rgba(0,0,0,.25); color: inherit; font-size: .9em; }
     .watchchat-plugin-page .wc-p-save { background: #00a4dc; color: #fff; border: 0; border-radius: 8px; padding: 9px 18px; font-size: .95em; font-weight: 600; cursor: pointer; }
     .watchchat-plugin-page .wc-p-save:hover { background: #1ab4ea; }
     .watchchat-plugin-page .wc-p-status { font-size: .9em; color: #3ddc84; }
@@ -37,6 +38,18 @@
         <div class="wc-p-row">
           <label for="wc-max-hist-input"><span data-wc-i18n="cfgMaxLabel">Maximum messages to keep in history:</span></label>
           <input id="wc-max-hist-input" type="number" class="wc-cfg-max wc-p-num" min="50" max="5000" step="10">
+        </div>
+        <div class="wc-p-row">
+          <label><input type="checkbox" class="wc-cfg-msgr-enabled"> <span data-wc-i18n="cfgMsgrEnabledLabel">Show the messenger bridge button in the chat panel</span></label>
+        </div>
+        <div class="wc-p-sub" data-wc-i18n="cfgMsgrHint"></div>
+        <div class="wc-p-row">
+          <label><span data-wc-i18n="cfgMsgrGroupLabel">Messenger group URL:</span></label>
+          <input type="url" class="wc-cfg-msgr-group wc-p-text" placeholder="https://.../c/..." spellcheck="false">
+        </div>
+        <div class="wc-p-row">
+          <label><span data-wc-i18n="cfgMsgrInviteLabel">Messenger multi-invite URL:</span></label>
+          <input type="url" class="wc-cfg-msgr-invite wc-p-text" placeholder="https://.../j#..." spellcheck="false">
         </div>
         <div class="wc-p-row">
           <button type="button" class="wc-p-save" data-wc-i18n="cfgSaveBtn">Save settings</button>

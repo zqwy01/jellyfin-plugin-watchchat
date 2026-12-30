@@ -22,3 +22,7 @@ Thumbs.db
 *.snupkg
 *.tmp
 *.log
+
+# Bridge build & local runtime data
+node_modules/
+bridge/data/

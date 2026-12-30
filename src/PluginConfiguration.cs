@@ -19,4 +19,20 @@ public class PluginConfiguration : BasePluginConfiguration
     /// Disable only on trusted networks or when external access is already protected (e.g. by a reverse proxy PIN/password).
     /// </summary>
     public bool RequireJellyfinAuth { get; set; } = true;
+
+    /// <summary>
+    /// Show the messenger bridge button in the chat panel (links to external E2EE messenger group).
+    /// Button only appears when groupUrl or inviteUrl is configured or auto-discovered from a local bridge.
+    /// </summary>
+    public bool MessengerEnabled { get; set; } = true;
+
+    /// <summary>
+    /// Public URL of the messenger group chat (https://.../c/&lt;chatId&gt;). Empty by default.
+    /// </summary>
+    public string MessengerGroupUrl { get; set; } = "";
+
+    /// <summary>
+    /// Public multi-invite URL of the messenger group (https://.../j#&lt;code&gt;). Empty by default.
+    /// </summary>
+    public string MessengerInviteUrl { get; set; } = "";
 }

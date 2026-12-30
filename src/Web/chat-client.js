@@ -10,6 +10,14 @@
     ru: {
       chat: 'Чат',
       openInTab: 'Открыть чат в отдельной вкладке',
+      msgrBtn: 'Мессенджер кинотеатра (E2EE-группа и мост)',
+      msgrTitle: 'Мессенджер кинотеатра',
+      msgrHint: 'Двусторонний мост с чатом плеера: сообщения синхронизируются. Фото, файлы и реакции — в мессенджере.',
+      msgrOpen: 'Открыть в мессенджере',
+      msgrJoin: 'Вступить в группу (для новых участников)',
+      msgrCopyInvite: 'Скопировать ссылку-приглашение',
+      msgrCopied: 'Ссылка скопирована ✓',
+      msgrCopyFailed: 'Не удалось скопировать автоматически',
       clearTitle: 'Очистить историю чата (админ)',
       minimize: 'Свернуть чат',
       close: 'Свернуть чат (Esc, Shift+C)',
@@ -54,15 +62,27 @@
       cfgOpenTab: 'Открыть в отдельной вкладке ↗',
       cfgHint: 'Общайтесь прямо во время фильма: компактный полупрозрачный чат поверх видео открывают <b>плавающая кнопка чата</b> и клавиши <b>Shift+C</b> (иконка в верхнюю панель Jellyfin не добавляется, чтобы шапка не растягивалась). В <b>полноэкранном режиме</b> чат работает как на стримах YouTube: встаёт вертикальной колонкой <b>слева</b> — в левую чёрную полосу на широких экранах (не закрывая 16:9 картинку вообще) или полупрозрачной панелью у левого края над кнопками плеера на экранах 16:9. Кнопка стороны в шапке переключает «слева/справа» для полного экрана, панель также можно <b>перетаскивать за шапку</b> (двойной клик по шапке возвращает в док). Панель сама сворачивается при потере фокуса или клике вне неё. В шапке также меняются размер и прозрачность фона. Сообщения синхронизируются у всех участников.',
       cfgAdminTitle: 'Настройки чата (администратор)',
-      cfgInjectLabel: 'Показывать кнопку чата в веб-интерфейсе Jellyfin',
+      cfgInjectLabel: 'Встраивать скрипт чата в веб-интерфейс Jellyfin (плавающая кнопка, Shift+C)',
       cfgAuthLabel: 'Разрешать чат только вошедшим в профиль Jellyfin пользователям',
       cfgAuthHint: 'Когда включено, читать сообщения, отправлять их и видеть «печатает…» могут только вошедшие в профиль Jellyfin пользователи.',
       cfgMaxLabel: 'Сколько сообщений хранить в истории:',
+      cfgMsgrEnabledLabel: 'Показывать кнопку моста в мессенджер в панели чата',
+      cfgMsgrGroupLabel: 'Ссылка на группу мессенджера:',
+      cfgMsgrInviteLabel: 'Мульти-инвайт мессенджера:',
+      cfgMsgrHint: 'Если рядом запущен контейнер watchchat-bridge (порт 18992), адреса подхватываются автоматически. Поля ниже можно заполнить вручную — они также полезны при открытии Jellyfin по HTTPS.',
       cfgSaveBtn: 'Сохранить настройки'
     },
     en: {
       chat: 'Chat',
       openInTab: 'Open chat in a new tab',
+      msgrBtn: 'Cinema messenger (E2EE group & bridge)',
+      msgrTitle: 'Cinema messenger',
+      msgrHint: 'Two-way bridge with the player chat: messages are synced. Photos, files and reactions live in the messenger.',
+      msgrOpen: 'Open in messenger',
+      msgrJoin: 'Join group (for new members)',
+      msgrCopyInvite: 'Copy invite link',
+      msgrCopied: 'Invite link copied ✓',
+      msgrCopyFailed: 'Automatic copy failed',
       clearTitle: 'Clear chat history (admin)',
       minimize: 'Minimize chat',
       close: 'Hide chat (Esc, Shift+C)',
@@ -107,10 +127,14 @@
       cfgOpenTab: 'Open in a separate tab ↗',
       cfgHint: 'Chat while watching: the <b>floating chat button</b> and <b>Shift+C</b> toggle a compact, translucent chat over the video (no icon is added to Jellyfin\'s top bar so the header layout stays intact). In <b>fullscreen</b> chat works like YouTube Live streams: it docks as a vertical column on the <b>left</b> — inside the left black bar on ultrawide screens (never covering a 16:9 picture) or as a translucent column at the left edge above player controls on 16:9 screens. The header side button switches left/right for fullscreen, and you can also <b>drag the panel by its header</b> (double-click header to re-dock). It collapses automatically when focus leaves it or when you click outside it. Header buttons also change size and transparency. Messages are synced for everyone.',
       cfgAdminTitle: 'Chat settings (administrator)',
-      cfgInjectLabel: 'Show the chat button in the Jellyfin web interface',
+      cfgInjectLabel: 'Embed the chat script into Jellyfin web UI (floating button, Shift+C)',
       cfgAuthLabel: 'Allow chat only for users signed in to a Jellyfin profile',
       cfgAuthHint: 'When enabled, only signed-in Jellyfin users can read messages, post and show typing indicators.',
       cfgMaxLabel: 'Maximum messages to keep in history:',
+      cfgMsgrEnabledLabel: 'Show the messenger bridge button in the chat panel',
+      cfgMsgrGroupLabel: 'Messenger group URL:',
+      cfgMsgrInviteLabel: 'Messenger multi-invite URL:',
+      cfgMsgrHint: 'If watchchat-bridge is running nearby (port 18992), URLs are discovered automatically. The fields below can override them manually (also useful when Jellyfin is opened over HTTPS).',
       cfgSaveBtn: 'Save settings'
     }
   };
@@ -241,7 +265,8 @@
     close: '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>',
     dock: '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M6.99 11L3 15l3.99 4v-3H14v-2H6.99v-3zM21 9l-3.99-4v3H10v2h7.01v3L21 9z"/></svg>',
     trash: '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>',
-    chat: '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/></svg>'
+    chat: '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/></svg>',
+    msgr: '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M21 6h-2v9H6v2c0 .55.45 1 1 1h11l4 4V7c0-.55-.45-1-1-1zm-4 6V3c0-.55-.45-1-1-1H3c-.55 0-1 .45-1 1v14l4-4h10c.55 0 1-.45 1-1z"/></svg>'
   };
 
   var SIZE_ICONS = {
@@ -388,7 +413,25 @@
       '.wc-panel-wrap.wc-size-mini{--wc-w:224px;--wc-h:172px;}',
       '.wc-panel-wrap.wc-size-compact{--wc-w:268px;--wc-h:254px;}',
       '.wc-panel-wrap.wc-size-normal{--wc-w:336px;--wc-h:390px;}',
-      '}'
+      '}',
+
+      /* Messenger bridge button & compact glass popover */
+      '.wc-btn.wc-act-msgr{color:#6cd3ff;}',
+      '.wc-mode-overlay .wc-btn.wc-act-msgr{color:#9be2ff;}',
+      '.wc-btn.wc-act-msgr:hover,.wc-btn.wc-act-msgr.wc-msgr-active{background:rgba(0,164,220,.26);color:#fff;}',
+      '.wc-msgr-pop{position:fixed;z-index:2147483300;width:268px;max-width:calc(100vw - 16px);padding:11px;border-radius:12px;background:rgba(14,19,28,.96);border:1px solid rgba(255,255,255,.14);box-shadow:0 12px 34px rgba(0,0,0,.5);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#eef2f8;font:12.5px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;display:none;text-align:left;}',
+      '.wc-msgr-pop.open{display:block;}',
+      '.wc-msgr-pop *{box-sizing:border-box;}',
+      '.wc-msgr-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:5px;font-weight:600;font-size:13px;color:#f3f6fb;}',
+      '.wc-msgr-close{background:none;border:0;color:#9aa6b8;font-size:18px;line-height:1;cursor:pointer;padding:0 3px;border-radius:4px;font-family:inherit;}',
+      '.wc-msgr-close:hover{color:#fff;background:rgba(255,255,255,.1);}',
+      '.wc-msgr-hint{margin:0 0 9px;font-size:11.5px;color:#a7b2c4;line-height:1.38;}',
+      '.wc-msgr-open-btn{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;padding:8px 10px;border-radius:8px;background:#00a4dc;color:#fff!important;text-decoration:none;font-weight:600;font-size:12.5px;border:0;cursor:pointer;line-height:1.3;}',
+      '.wc-msgr-open-btn:hover{background:#19b4ec;text-decoration:none!important;color:#fff!important;}',
+      '.wc-msgr-open-btn svg{flex:0 0 auto;}',
+      '.wc-msgr-row-btn{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin-top:6px;padding:7px 9px;border-radius:8px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);color:#e4ebf5!important;text-decoration:none;font-size:11.8px;font-weight:500;cursor:pointer;text-align:center;font-family:inherit;line-height:1.3;}',
+      '.wc-msgr-row-btn:hover{background:rgba(255,255,255,.13);text-decoration:none!important;color:#fff!important;}',
+      '.wc-msgr-row-btn.wc-msgr-copied{background:rgba(61,220,132,.16);border-color:rgba(61,220,132,.4);color:#7ef0a8!important;}'
     ].join('');
     (document.head || document.documentElement).appendChild(st);
   }
@@ -913,6 +956,149 @@
     });
   }
 
+  /* ---------------- Messenger bridge config & popovers ---------------- */
+  var MSGR_SESSION_KEY = 'watchchat_msgr_cfg_v2';
+  var msgrState = { cfg: { enabled: false, groupUrl: '', inviteUrl: '' }, fetchedAt: 0, inflight: null, listeners: [] };
+  var openMsgrPops = [];
+
+  function cleanHttpUrl(u) {
+    if (typeof u !== 'string') return '';
+    u = u.trim();
+    if (!u || u.length > 2048 || /\s/.test(u)) return '';
+    if (!/^https?:\/\//i.test(u)) return '';
+    return u;
+  }
+
+  function closeAllMsgrPops(restoreFocus) {
+    if (!openMsgrPops.length) return false;
+    var list = openMsgrPops.slice();
+    for (var i = 0; i < list.length; i++) {
+      try { list[i].close(!!restoreFocus); } catch (e) {}
+    }
+    openMsgrPops.length = 0;
+    return true;
+  }
+
+  function closeOtherMsgrPops(keep) {
+    var list = openMsgrPops.slice();
+    for (var i = 0; i < list.length; i++) {
+      if (list[i] !== keep) { try { list[i].close(false); } catch (e) {} }
+    }
+  }
+
+  (function restoreMsgrSessionCache() {
+    try {
+      var raw = window.sessionStorage ? window.sessionStorage.getItem(MSGR_SESSION_KEY) : null;
+      if (!raw) return;
+      var parsed = JSON.parse(raw);
+      if (parsed && parsed.cfg && Date.now() - (parsed.ts || 0) < 10 * 60 * 1000) {
+        var g = cleanHttpUrl(parsed.cfg.groupUrl);
+        var inv = cleanHttpUrl(parsed.cfg.inviteUrl);
+        if (g || inv) msgrState.cfg = { enabled: parsed.cfg.enabled !== false, groupUrl: g, inviteUrl: inv };
+      }
+    } catch (e) {}
+  })();
+
+  function fetchJsonWithTimeout(url, timeoutMs, opts) {
+    opts = opts || {};
+    var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    var timer = null;
+    var fetchOpts = { cache: 'no-store', credentials: opts.credentials || 'omit', headers: opts.headers || { Accept: 'application/json' } };
+    if (ctrl) fetchOpts.signal = ctrl.signal;
+    var p = fetch(url, fetchOpts).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      var ct = (r.headers && r.headers.get('content-type')) || '';
+      if (ct.toLowerCase().indexOf('json') === -1) throw new Error('not json');
+      return r.json();
+    });
+    var timeoutP = new Promise(function (_, reject) {
+      timer = setTimeout(function () { if (ctrl) ctrl.abort(); reject(new Error('timeout')); }, timeoutMs);
+    });
+    return Promise.race([p, timeoutP]).then(function (v) { clearTimeout(timer); return v; }, function (e) { clearTimeout(timer); throw e; });
+  }
+
+  function refreshMsgrConfig(force) {
+    var now = Date.now();
+    if (msgrState.inflight) return msgrState.inflight;
+    if (!force && now - msgrState.fetchedAt < 30000) return Promise.resolve(msgrState.cfg);
+
+    var tasks = [];
+
+    // 1. Plugin server endpoint (present in WatchChat 1.2.0+; older DLLs return HTML and get skipped).
+    var serverP = fetchJsonWithTimeout(BASE + '/messenger', 3500, { credentials: 'same-origin' })
+      .then(function (d) { return (d && typeof d === 'object') ? d : null; })
+      .catch(function () { return null; });
+    tasks.push(serverP);
+
+    // 2. Local bridge read-only endpoint (HTTP only, to avoid mixed-content blocks on HTTPS pages).
+    var bridgeP = Promise.resolve(null);
+    if (window.location && window.location.protocol !== 'https:' && window.location.hostname) {
+      bridgeP = fetchJsonWithTimeout('http://' + window.location.hostname + ':18992/bridge-info', 1800, { credentials: 'omit' })
+        .then(function (d) { return (d && d.bridge === true) ? d : null; })
+        .catch(function () { return null; });
+    }
+    tasks.push(bridgeP);
+
+    msgrState.inflight = Promise.all(tasks).then(function (res) {
+      msgrState.inflight = null;
+      var srv = res[0], br = res[1];
+      var ov = (window.WC_MESSENGER && typeof window.WC_MESSENGER === 'object') ? window.WC_MESSENGER : null;
+      var prev = msgrState.cfg || {};
+      // Priority: admin plugin settings (/WatchChat/messenger) -> window.WC_MESSENGER -> local bridge /bridge-info.
+      var srvGroup = srv ? cleanHttpUrl(srv.groupUrl) : '';
+      var srvInvite = srv ? cleanHttpUrl(srv.inviteUrl) : '';
+      var ovGroup = ov ? cleanHttpUrl(ov.groupUrl) : '';
+      var ovInvite = ov ? cleanHttpUrl(ov.inviteUrl) : '';
+      var brGroup = br ? cleanHttpUrl(br.groupUrl) : '';
+      var brInvite = br ? cleanHttpUrl(br.inviteUrl) : '';
+      var groupUrl = srvGroup || ovGroup || brGroup || prev.groupUrl || '';
+      var inviteUrl = srvInvite || ovInvite || brInvite || prev.inviteUrl || '';
+      var disabled = (ov && ov.enabled === false) || (srv && srv.enabled === false);
+      var cfg = { enabled: !disabled && !!(groupUrl || inviteUrl), groupUrl: groupUrl, inviteUrl: inviteUrl };
+      msgrState.cfg = cfg;
+      msgrState.fetchedAt = Date.now();
+      try {
+        if (window.sessionStorage) window.sessionStorage.setItem(MSGR_SESSION_KEY, JSON.stringify({ ts: Date.now(), cfg: cfg }));
+      } catch (e) {}
+      for (var i = msgrState.listeners.length - 1; i >= 0; i--) {
+        try { msgrState.listeners[i](cfg); } catch (e) {}
+      }
+      return cfg;
+    }, function () { msgrState.inflight = null; return msgrState.cfg; });
+
+    return msgrState.inflight;
+  }
+
+  function legacyCopyText(text, container) {
+    return new Promise(function (resolve, reject) {
+      var ta = null;
+      try {
+        ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', 'readonly');
+        ta.tabIndex = -1;
+        ta.style.cssText = 'position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0;padding:0;border:0;margin:0;';
+        (container || document.body).appendChild(ta);
+        ta.focus();
+        ta.select();
+        ta.setSelectionRange(0, text.length);
+        var ok = document.execCommand('copy');
+        ta.parentNode.removeChild(ta);
+        if (ok) resolve(); else reject(new Error('execCommand failed'));
+      } catch (e) {
+        if (ta && ta.parentNode) ta.parentNode.removeChild(ta);
+        reject(e);
+      }
+    });
+  }
+
+  function copyTextSafe(text, container) {
+    if (window.isSecureContext && navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text).catch(function () { return legacyCopyText(text, container); });
+    }
+    return legacyCopyText(text, container);
+  }
+
   // Build the shared chat UI inside a container element. Returns controller handle.
   function createChatBox(container, mode, extraCallbacks) {
     ensureStyle();
@@ -925,6 +1111,7 @@
     var isOverlay = mode === 'overlay';
     var actionsHtml = isOverlay
       ? [
+          '<button class="wc-btn wc-act-msgr" type="button" style="display:none">' + SVG.msgr + '</button>',
           '<button class="wc-btn wc-act-size" type="button">' + SIZE_ICONS.compact + '</button>',
           '<button class="wc-btn wc-alpha-btn wc-act-alpha" type="button">60%</button>',
           '<button class="wc-btn wc-act-dock" type="button">' + SVG.dock + '</button>',
@@ -932,6 +1119,7 @@
           '<button class="wc-btn wc-act-min" type="button">' + SVG.close + '</button>'
         ].join('')
       : [
+          '<button class="wc-btn wc-act-msgr" type="button" style="display:none">' + SVG.msgr + '</button>',
           (mode !== 'fullpage' ? '<a class="wc-btn wc-act-open" href="/WatchChat/" target="_blank" rel="noopener">' + SVG.open + '</a>' : ''),
           '<button class="wc-btn wc-act-clear" type="button" style="display:none">' + SVG.trash + '</button>'
         ].join('');
@@ -979,6 +1167,150 @@
     var titleText = box.querySelector('.wc-title-text');
     var titleWrap = box.querySelector('.wc-title');
     var nickLabel = box.querySelector('.wc-nicklabel');
+    var msgrBtn = box.querySelector('.wc-act-msgr');
+
+    /* Popover lives in container (outside box's overflow:hidden/backdrop-filter, inside panelWrap
+       so it follows into fullscreen and never triggers overlay auto-collapse). */
+    var pop = document.createElement('div');
+    pop.className = 'wc-msgr-pop';
+    pop.setAttribute('role', 'dialog');
+    pop.innerHTML = [
+      '<div class="wc-msgr-head"><span class="wc-msgr-title"></span><button type="button" class="wc-msgr-close" aria-label="Close">×</button></div>',
+      '<p class="wc-msgr-hint"></p>',
+      '<a class="wc-msgr-open-btn" href="#" target="_blank" rel="noopener">' + SVG.msgr + '<span class="wc-msgr-open-txt"></span></a>',
+      '<a class="wc-msgr-row-btn wc-msgr-join-btn" href="#" target="_blank" rel="noopener"><span class="wc-msgr-join-txt"></span></a>',
+      '<button type="button" class="wc-msgr-row-btn wc-msgr-copy-btn"></button>'
+    ].join('');
+    (container || document.body || document.documentElement).appendChild(pop);
+
+    var popTitle = pop.querySelector('.wc-msgr-title');
+    var popHint = pop.querySelector('.wc-msgr-hint');
+    var popOpenBtn = pop.querySelector('.wc-msgr-open-btn');
+    var popOpenTxt = pop.querySelector('.wc-msgr-open-txt');
+    var popJoinBtn = pop.querySelector('.wc-msgr-join-btn');
+    var popJoinTxt = pop.querySelector('.wc-msgr-join-txt');
+    var popCopyBtn = pop.querySelector('.wc-msgr-copy-btn');
+    var popCloseBtn = pop.querySelector('.wc-msgr-close');
+    var popEntry = { close: null };
+    var copyResetTimer = null;
+    var msgrCfgDirty = true;
+
+    function positionMsgrPop() {
+      if (!pop.classList.contains('open') || !msgrBtn) return;
+      var r = msgrBtn.getBoundingClientRect();
+      var pw = pop.offsetWidth || 268;
+      var ph = pop.offsetHeight || 210;
+      var vw = window.innerWidth || document.documentElement.clientWidth || 1024;
+      var vh = window.innerHeight || document.documentElement.clientHeight || 768;
+      var left = r.right - pw;
+      if (left < 8) left = 8;
+      if (left + pw > vw - 8) left = Math.max(8, vw - pw - 8);
+      var top = r.bottom + 6;
+      if (top + ph > vh - 8 && r.top - ph - 6 >= 8) top = r.top - ph - 6;
+      if (top + ph > vh - 8) top = Math.max(8, vh - ph - 8);
+      pop.style.left = Math.round(left) + 'px';
+      pop.style.top = Math.round(top) + 'px';
+    }
+
+    function updateMsgrUi() {
+      var cfg = msgrState.cfg || { enabled: false, groupUrl: '', inviteUrl: '' };
+      var show = !!cfg.enabled && !!(cfg.groupUrl || cfg.inviteUrl);
+      if (msgrBtn) {
+        msgrBtn.style.display = show ? '' : 'none';
+        msgrBtn.title = t('msgrBtn');
+        msgrBtn.setAttribute('aria-label', t('msgrBtn'));
+      }
+      if (!show && pop.classList.contains('open')) closeMsgrPop(false);
+      popTitle.textContent = t('msgrTitle');
+      popHint.textContent = t('msgrHint');
+      popOpenTxt.textContent = t('msgrOpen');
+      popOpenBtn.style.display = cfg.groupUrl ? '' : 'none';
+      if (cfg.groupUrl) popOpenBtn.setAttribute('href', cfg.groupUrl); else popOpenBtn.removeAttribute('href');
+      popJoinTxt.textContent = t('msgrJoin');
+      popJoinBtn.style.display = cfg.inviteUrl ? '' : 'none';
+      if (cfg.inviteUrl) popJoinBtn.setAttribute('href', cfg.inviteUrl); else popJoinBtn.removeAttribute('href');
+      popCopyBtn.style.display = cfg.inviteUrl ? '' : 'none';
+      if (!popCopyBtn.classList.contains('wc-msgr-copied')) popCopyBtn.textContent = t('msgrCopyInvite');
+    }
+
+    function closeMsgrPop(restoreFocus) {
+      var wasOpen = pop.classList.contains('open');
+      pop.classList.remove('open');
+      if (msgrBtn) msgrBtn.classList.remove('wc-msgr-active');
+      var idx = openMsgrPops.indexOf(popEntry);
+      if (idx !== -1) openMsgrPops.splice(idx, 1);
+      if (wasOpen && restoreFocus) {
+        try { input.focus({ preventScroll: true }); } catch (e) {}
+      }
+      return wasOpen;
+    }
+    popEntry.close = closeMsgrPop;
+
+    function openMsgrPop() {
+      if (!msgrBtn || msgrBtn.style.display === 'none') return;
+      closeOtherMsgrPops(popEntry);
+      updateMsgrUi();
+      pop.classList.add('open');
+      msgrBtn.classList.add('wc-msgr-active');
+      if (openMsgrPops.indexOf(popEntry) === -1) openMsgrPops.push(popEntry);
+      positionMsgrPop();
+      if (Date.now() - (msgrState.fetchedAt || 0) > 30000) {
+        refreshMsgrConfig(true).then(function () { if (pop.classList.contains('open')) positionMsgrPop(); });
+      }
+    }
+
+    if (msgrBtn) {
+      msgrBtn.addEventListener('click', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (pop.classList.contains('open')) closeMsgrPop(false); else openMsgrPop();
+      });
+    }
+    pop.addEventListener('click', function (e) {
+      // Keep clicks inside popover from reaching player/page handlers.
+      e.stopPropagation();
+      var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+      if (a && a.getAttribute('href') !== '#') closeMsgrPop(false);
+    });
+    pop.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+    pop.addEventListener('mousedown', function (e) { e.stopPropagation(); });
+    if (popCloseBtn) popCloseBtn.addEventListener('click', function (e) {
+      e.preventDefault(); e.stopPropagation(); closeMsgrPop(true);
+    });
+    popCopyBtn.addEventListener('click', function (e) {
+      e.preventDefault(); e.stopPropagation();
+      var cfg = msgrState.cfg || {};
+      if (!cfg.inviteUrl) return;
+      copyTextSafe(cfg.inviteUrl, pop).then(function () {
+        popCopyBtn.classList.add('wc-msgr-copied');
+        popCopyBtn.textContent = t('msgrCopied');
+        clearTimeout(copyResetTimer);
+        copyResetTimer = setTimeout(function () {
+          popCopyBtn.classList.remove('wc-msgr-copied');
+          popCopyBtn.textContent = t('msgrCopyInvite');
+        }, 2300);
+      }).catch(function () {
+        popCopyBtn.textContent = t('msgrCopyFailed');
+        clearTimeout(copyResetTimer);
+        copyResetTimer = setTimeout(function () { popCopyBtn.textContent = t('msgrCopyInvite'); }, 2600);
+      });
+      try { popCopyBtn.focus({ preventScroll: true }); } catch (err) {}
+    });
+
+    function onDocPointerDownForMsgr(e) {
+      if (!pop.classList.contains('open')) return;
+      var tEl = e.target;
+      if (tEl && pop.contains(tEl)) return;
+      if (tEl && msgrBtn && msgrBtn.contains(tEl)) return;
+      closeMsgrPop(false);
+    }
+    function onWinResizeForMsgr() { closeMsgrPop(false); }
+    document.addEventListener('pointerdown', onDocPointerDownForMsgr, true);
+    window.addEventListener('resize', onWinResizeForMsgr);
+    document.addEventListener('fullscreenchange', onWinResizeForMsgr);
+    msgrState.listeners.push(updateMsgrUi);
+    updateMsgrUi();
+    refreshMsgrConfig(false);
 
     nickInput.value = defaultNick();
     var selfNick = nickInput.value;
@@ -1035,6 +1367,7 @@
       if (lastOnlineCount !== null) onlineEl.textContent = '· ' + lastOnlineCount + t('onlineSuffix');
       renderTypingLine();
       refreshOverlayBtns();
+      updateMsgrUi();
       if (isOverlay && titleWrap) titleWrap.title = t('dragTitle');
     }
     applyTexts();
@@ -1235,6 +1568,7 @@
     });
 
     blockBubbleEvents(box, function () {
+      if (closeMsgrPop(true)) return;
       if (document.activeElement === input || document.activeElement === nickInput) {
         input.blur();
         nickInput.blur();
@@ -1257,6 +1591,14 @@
       pause: function () { client.pause(); },
       destroy: function () {
         client.stop();
+        closeMsgrPop(false);
+        clearTimeout(copyResetTimer);
+        document.removeEventListener('pointerdown', onDocPointerDownForMsgr, true);
+        window.removeEventListener('resize', onWinResizeForMsgr);
+        document.removeEventListener('fullscreenchange', onWinResizeForMsgr);
+        var li = msgrState.listeners.indexOf(updateMsgrUi);
+        if (li !== -1) msgrState.listeners.splice(li, 1);
+        if (pop.parentNode) pop.parentNode.removeChild(pop);
         var idx = boxRefreshers.indexOf(applyTexts);
         if (idx !== -1) boxRefreshers.splice(idx, 1);
         if (root.parentNode) root.parentNode.removeChild(root);
@@ -1592,6 +1934,7 @@
         if (sc) setTimeout(function () { sc.scrollTop = sc.scrollHeight; }, 20);
         setTimeout(function () { boxApi.focusInput(); }, 60);
       } else {
+        closeAllMsgrPops(false);
         var act = document.activeElement;
         if (act && panelWrap.contains(act) && act.blur) act.blur();
       }
@@ -1674,11 +2017,19 @@
       var tag = (t && t.tagName) || '';
       var inField = (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (t && t.isContentEditable));
 
-      if (e.key === 'Escape' && isOpen && !inField && !e.ctrlKey && !e.altKey && !e.metaKey) {
-        e.preventDefault();
-        e.stopPropagation();
-        setOpen(false);
-        return;
+      if (e.key === 'Escape' && !e.ctrlKey && !e.altKey && !e.metaKey) {
+        if (openMsgrPops.length) {
+          e.preventDefault();
+          e.stopPropagation();
+          closeAllMsgrPops(true);
+          return;
+        }
+        if (isOpen && !inField) {
+          e.preventDefault();
+          e.stopPropagation();
+          setOpen(false);
+          return;
+        }
       }
 
       if (!e.shiftKey || e.ctrlKey || e.altKey || e.metaKey) return;
@@ -1747,6 +2098,9 @@
     var cbInject = page.querySelector('.wc-cfg-inject');
     var cbAuth = page.querySelector('.wc-cfg-auth');
     var numMax = page.querySelector('.wc-cfg-max');
+    var cbMsgrEnabled = page.querySelector('.wc-cfg-msgr-enabled');
+    var inpMsgrGroup = page.querySelector('.wc-cfg-msgr-group');
+    var inpMsgrInvite = page.querySelector('.wc-cfg-msgr-invite');
     var saveBtn = page.querySelector('.wc-p-save');
     var statusEl = page.querySelector('.wc-p-status');
 
@@ -1771,6 +2125,9 @@
             cbInject.checked = !!s.injectIntoWebClient;
             cbAuth.checked = !!s.requireJellyfinAuth;
             numMax.value = s.maxHistory || 500;
+            if (cbMsgrEnabled) cbMsgrEnabled.checked = s.messengerEnabled !== false;
+            if (inpMsgrGroup) inpMsgrGroup.value = s.messengerGroupUrl || '';
+            if (inpMsgrInvite) inpMsgrInvite.value = s.messengerInviteUrl || '';
           } else {
             adminBox.style.display = 'none';
           }
@@ -1790,7 +2147,10 @@
           body: JSON.stringify({
             injectIntoWebClient: !!cbInject.checked,
             requireJellyfinAuth: !!cbAuth.checked,
-            maxHistory: parseInt(numMax.value, 10) || 500
+            maxHistory: parseInt(numMax.value, 10) || 500,
+            messengerEnabled: cbMsgrEnabled ? !!cbMsgrEnabled.checked : true,
+            messengerGroupUrl: inpMsgrGroup ? inpMsgrGroup.value : '',
+            messengerInviteUrl: inpMsgrInvite ? inpMsgrInvite.value : ''
           })
         })
           .then(function (r) { return r.json(); })

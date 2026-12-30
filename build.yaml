@@ -1,22 +1,33 @@
 ---
 name: "WatchChat"
 guid: "7c9e2b14-6a3f-4d28-9b1e-5f8a0c3d2e41"
-version: "1.1.4.0"
+version: "1.2.0.0"
 targetAbi: "12.0.0.0"
 framework: "net10.0"
-overview: "Shared chat built right into the Jellyfin web interface and video player (RU/EN)."
+overview: "Shared chat built right into the Jellyfin web interface and video player (RU/EN) with an E2EE messenger bridge."
 description: >
   WatchChat adds a built-in group chat directly to the Jellyfin web UI and video
-  player — no SyncPlay, JS Injector or external server required. Overlay panel
-  with Shift+C (works in fullscreen), top-bar button, unread counter, typing
-  indicator, automatic Jellyfin profile nicknames, admin history management and
-  standalone /WatchChat/ page. Interface automatically localizes to Russian or
-  English. Встроенный общий чат прямо в интерфейсе и плеере Jellyfin (RU/EN).
+  player — no SyncPlay, JS Injector or external server required. Compact translucent
+  overlay panel with a floating button and Shift+C (YouTube-Live-style left column
+  in fullscreen, drag by header, auto-collapse on focus loss), unread counter,
+  typing indicator, automatic Jellyfin profile nicknames, admin settings page,
+  standalone /WatchChat/ page and RU/EN localization. Optional bridge container
+  (bridge/) syncs messages two-way with a group in an external E2EE messenger via
+  a bot account, adding a Messenger button inside the chat panel header with a
+  group link, invite link and one-click invite copy. No button is added to
+  Jellyfin's top bar. Встроенный общий чат прямо в интерфейсе и плеере Jellyfin
+  (RU/EN) с двусторонним мостом в E2EE-мессенджер.
 category: "General"
 owner: "zqwy01"
 artifacts:
   - "Jellyfin.Plugin.WatchChat.dll"
 changelog: >
-  Removed the top-bar header button injection (MUI AppBar / .headerRight) that wrapped/stretched Jellyfin's header row;
-  also cleans up leftover header buttons from older clients. Overlay opens via the compact floating button with unread badge,
-  Shift+C, or the main-menu Chat page. Includes YouTube-Live-style left fullscreen column and auto-collapse on focus loss.
+  Added two-way bridge (bridge/ container) with an external E2EE messenger via a bot account:
+  Jellyfin messages appear in the messenger group under the sender's nick, messenger messages
+  appear in WatchChat under real sender names. Added a Messenger button inside the chat panel
+  header (overlay, inline page, standalone page; no Jellyfin top-bar icons) opening a compact
+  popover with "Open in messenger", invite link for new members and one-click invite copy.
+  Bridge auto-discovery via local /bridge-info or /WatchChat/messenger settings, plus optional
+  admin URL fields. Poll requests from the bridge no longer inflate the online counter.
+  Removed Jellyfin top-bar header injection earlier in 1.1.4 and kept YouTube-Live-style left
+  fullscreen column, Shift+C and focus-loss auto-collapse.

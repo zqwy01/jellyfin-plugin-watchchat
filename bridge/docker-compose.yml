@@ -1,0 +1,30 @@
+name: watchchat-bridge
+
+services:
+  watchchat-bridge:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: watchchat-bridge:1.0.0
+    container_name: watchchat-bridge
+    restart: unless-stopped
+    network_mode: host
+    shm_size: "512mb"
+    stop_grace_period: 15s
+    environment:
+      BRIDGE_DATA_DIR: /data
+      MSGR_UPSTREAM: http://localhost:8990
+      MSGR_ORIGIN: http://localhost:8990
+      PUBLIC_MSGR_URL: ${PUBLIC_MSGR_URL:-http://localhost:8990}
+      PUBLIC_LOCAL_MSGR_URL: ${PUBLIC_LOCAL_MSGR_URL:-http://localhost:8990}
+      JF_BASE: http://127.0.0.1:8096
+      BRIDGE_INFO_PORT: "18992"
+      BRIDGE_PAGE_PORT: "18991"
+      BOT_NAME: "🎬 Jellyfin"
+      GROUP_NAME: "🎬 Jellyfin — Кинотеатр"
+      AUTO_ACCEPT_MEMBERS: "1"
+      BOT_INVITE_CODE: ${BOT_INVITE_CODE:-}
+      BOT_SETUP_TOKEN: ${BOT_SETUP_TOKEN:-}
+      BRIDGE_BOOT_CLEANUP: ${BRIDGE_BOOT_CLEANUP:-}
+    volumes:
+      - ${BRIDGE_DATA_DIR_HOST:-./data}:/data

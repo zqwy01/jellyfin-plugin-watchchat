@@ -180,7 +180,7 @@ public sealed class ChatStore : IDisposable
         }
     }
 
-    public async Task<PollResponseDto> PollAsync(string? cidRaw, long? since, long? clientEpoch, int timeoutMs, CancellationToken ct)
+    public async Task<PollResponseDto> PollAsync(string? cidRaw, long? since, long? clientEpoch, int timeoutMs, CancellationToken ct, bool isBridge = false)
     {
         string cid = CleanCid(cidRaw);
         DateTimeOffset deadline = DateTimeOffset.UtcNow.AddMilliseconds(Math.Clamp(timeoutMs, 0, 30000));
@@ -194,7 +194,7 @@ public sealed class ChatStore : IDisposable
             lock (_gate)
             {
                 PrunePresence(DateTimeOffset.UtcNow);
-                Touch(cid);
+                if (!isBridge) Touch(cid);
 
                 bool initial = !since.HasValue;
                 bool epochChanged = clientEpoch.HasValue && clientEpoch.Value != _epoch;
@@ -241,7 +241,7 @@ public sealed class ChatStore : IDisposable
             lock (_gate)
             {
                 PrunePresence(DateTimeOffset.UtcNow);
-                Touch(cid);
+                if (!isBridge) Touch(cid);
                 bool epochChanged = clientEpoch.HasValue && clientEpoch.Value != _epoch;
                 return BuildSnapshotLocked(cid, epochChanged ? null : since);
             }

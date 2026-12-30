@@ -4,6 +4,14 @@
     "name": "WatchChat",
     "versions": [
       {
+        "version": "1.1.2.0",
+        "changelog": "Compact, translucent and draggable video overlay: drag the chat panel by its header anywhere on screen (mouse or touch), position is saved and kept inside screen bounds; double-click header or side button docks back to the edge. Auto-collapses when focus leaves the panel or on click/tap outside it (clicks inside and Esc input blur keep it open). Header controls for panel size (mini / compact / normal), background transparency (85% / 60% / 30%) and left/right docking.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/zqwy01/jellyfin-plugin-watchchat/releases/download/v1.1.2/watchchat-1.1.2.zip",
+        "checksum": "f2addb586011a4de0f9a0bfe824840f0",
+        "timestamp": "2026-12-30T19:07:19Z"
+      },
+      {
         "version": "1.0.2.0",
         "changelog": "Report actual plugin assembly version in /WatchChat/health.",
         "targetAbi": "12.0.0.0",

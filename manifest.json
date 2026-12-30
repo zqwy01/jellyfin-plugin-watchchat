@@ -4,6 +4,14 @@
     "name": "WatchChat",
     "versions": [
       {
+        "version": "1.2.0.0",
+        "changelog": "Added two-way bridge (bridge/ container) with an external E2EE messenger via a bot account: Jellyfin messages appear in the messenger group under the sender's nick, messenger messages appear in WatchChat under real sender names. Added a Messenger button inside the chat panel header (overlay, inline page, standalone page; no Jellyfin top-bar icons) opening a compact popover with \"Open in messenger\", invite link for new members and one-click invite copy. Bridge auto-discovery via local /bridge-info or /WatchChat/messenger settings, plus optional admin URL fields. Poll requests from the bridge no longer inflate the online counter. Removed Jellyfin top-bar header injection earlier in 1.1.4 and kept YouTube-Live-style left fullscreen column, Shift+C and focus-loss auto-collapse.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/zqwy01/jellyfin-plugin-watchchat/releases/download/v1.2.0/watchchat-1.2.0.zip",
+        "checksum": "e1bb14c6b21d4f3ed8268fea52c0c1e1",
+        "timestamp": "2026-12-30T21:59:41Z"
+      },
+      {
         "version": "1.1.4.0",
         "changelog": "Removed the top-bar header button injection (MUI AppBar / .headerRight) that wrapped/stretched Jellyfin's header row; also cleans up leftover header buttons from older clients. Overlay opens via the compact floating button with unread badge, Shift+C, or the main-menu Chat page. Includes YouTube-Live-style left fullscreen column and auto-collapse on focus loss.",
         "targetAbi": "12.0.0.0",
@@ -34,14 +42,6 @@
         "sourceUrl": "https://github.com/zqwy01/jellyfin-plugin-watchchat/releases/download/v1.0.2/watchchat-1.0.2.zip",
         "checksum": "97cc8236ad7cc47d767c09555daa20fb",
         "timestamp": "2026-12-29T19:25:29Z"
-      },
-      {
-        "version": "1.0.1.0",
-        "changelog": "Jellyfin 12 polish: instant LANGUAGE_CHANGE handling, MUI drawer menu label localization, accurate per-user language detection, versioned script tag cache-busting, DOM cleared on auth loss.",
-        "targetAbi": "12.0.0.0",
-        "sourceUrl": "https://github.com/zqwy01/jellyfin-plugin-watchchat/releases/download/v1.0.1/watchchat-1.0.1.zip",
-        "checksum": "a2a9ed7da1497a64bd2af999c8299505",
-        "timestamp": "2026-12-29T17:22:30Z"
       }
     ],
     "description": "Built-in shared chat for Jellyfin web interface and video player (RU/EN). Встроенный чат прямо в интерфейсе и плеере Jellyfin (RU/EN).",

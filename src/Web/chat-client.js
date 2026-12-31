@@ -55,6 +55,14 @@
       err_rate_limited: 'Слишком много сообщений — подождите пару секунд',
       err_bad_request: 'Некорректный запрос',
       err_auth_required: 'Чат доступен только вошедшим в профиль Jellyfin пользователям',
+      err_bad_image: 'Нужна картинка JPG, PNG, GIF или WebP',
+      err_too_large: 'Фото слишком большое (макс. 5 МБ)',
+      photoBtn: 'Прикрепить фото',
+      photoTooBig: 'Фото слишком большое (макс. 5 МБ)',
+      photoBadType: 'Можно отправить только JPG, PNG, GIF или WebP',
+      photoCaption: 'Подпись к фото (необязательно)',
+      photoSendFailed: 'Не удалось отправить фото',
+      photoNeedsUpdate: 'Отправка фото будет доступна после обновления плагина WatchChat на сервере',
       pageTitle: 'Чат — Jellyfin',
       standaloneBrand: '💬 Чат совместного просмотра',
       standaloneBack: '← Вернуться в Jellyfin',
@@ -120,6 +128,14 @@
       err_rate_limited: 'Too many messages — please wait a couple of seconds',
       err_bad_request: 'Invalid request',
       err_auth_required: 'Only users signed in to a Jellyfin profile can use this chat',
+      err_bad_image: 'Image must be JPG, PNG, GIF or WebP',
+      err_too_large: 'Photo is too large (max 5 MB)',
+      photoBtn: 'Attach photo',
+      photoTooBig: 'Photo is too large (max 5 MB)',
+      photoBadType: 'Only JPG, PNG, GIF or WebP images are supported',
+      photoCaption: 'Photo caption (optional)',
+      photoSendFailed: 'Failed to send photo',
+      photoNeedsUpdate: 'Photo sending will be available after the WatchChat plugin is updated on the server',
       pageTitle: 'Chat — Jellyfin',
       standaloneBrand: '💬 Watch Party Chat',
       standaloneBack: '← Back to Jellyfin',
@@ -260,6 +276,7 @@
   }
   var SVG = {
     send: '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>',
+      photo: '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M21 19V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5zM8 8a1.5 1.5 0 1 0 0 .001V8z"/></svg>',
     open: '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M19 19H5V5h7V3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2v-7h-2v7zM14 3v2h3.59l-9.83 9.83 1.41 1.41L19 6.41V10h2V3h-7z"/></svg>',
     min: '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M19 13H5v-2h14v2z"/></svg>',
     close: '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>',
@@ -313,6 +330,12 @@
       '.wc-mb{margin:0;background:rgba(255,255,255,.08);color:#edf0f7;padding:7px 11px;border-radius:4px 12px 12px 12px;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;font-size:13.5px;line-height:1.4;font-weight:400;}',
       '.wc-m.wc-own .wc-mb{background:rgba(0,164,220,.24);border:1px solid rgba(0,164,220,.18);border-radius:12px 4px 12px 12px;}',
       '.wc-mb a{color:#6cd3ff;text-decoration:underline;}',
+      '.wc-img-wrap{margin-top:6px;}',
+      '.wc-img{display:block;max-width:min(100%,320px);max-height:320px;width:auto;height:auto;border-radius:10px;border:1px solid rgba(255,255,255,.08);background:rgba(0,0,0,.2);cursor:zoom-in;object-fit:contain;}',
+      '.wc-img-cap{margin-top:6px;white-space:pre-wrap;word-break:break-word;}',
+      '.wc-img-modal{position:fixed;inset:0;z-index:2147483646;background:rgba(0,0,0,.88);display:flex;align-items:center;justify-content:center;padding:18px;box-sizing:border-box;}',
+      '.wc-img-modal img{max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;border-radius:8px;box-shadow:0 10px 40px rgba(0,0,0,.5);}',
+      '.wc-img-modal-close{position:absolute;top:14px;right:14px;width:38px;height:38px;border-radius:10px;border:1px solid rgba(255,255,255,.2);background:rgba(0,0,0,.35);color:#fff;font-size:24px;line-height:1;cursor:pointer;}',
       '.wc-empty{color:#8e97a8;font-size:13px;text-align:center;margin:auto;padding:18px 10px;}',
       '.wc-typing{font-size:11.5px;color:#8fd8f5;padding:2px 14px 4px;min-height:20px;flex:0 0 auto;}',
       '.wc-err{font-size:12px;color:#ffb4ab;background:rgba(180,40,40,.2);padding:5px 12px;flex:0 0 auto;}',
@@ -321,9 +344,12 @@
       '.wc-input{flex:1 1 auto;min-width:0;background:rgba(0,0,0,.32);border:1px solid rgba(255,255,255,.15);color:#f0f3f8;border-radius:10px;padding:9px 12px;font:13.5px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;outline:none;resize:none;max-height:120px;min-height:40px;box-shadow:none;margin:0;display:block;}',
       '.wc-input:focus{border-color:#00a4dc;}',
       '.wc-input::placeholder{color:#7e889a;}',
-      '.wc-send{flex:0 0 auto;width:40px;height:40px;border-radius:10px;border:0;background:#00a4dc;color:#fff;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;transition:background .15s;}',
+      '.wc-send,.wc-attach{flex:0 0 auto;width:40px;height:40px;border-radius:10px;border:0;background:#00a4dc;color:#fff;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;transition:background .15s,opacity .15s;}',
+      '.wc-attach{background:rgba(255,255,255,.08);color:#d7deea;border:1px solid rgba(255,255,255,.12);}',
+      '.wc-attach:hover{background:rgba(255,255,255,.14);color:#fff;}',
       '.wc-send:hover{background:#18b6ec;}',
-      '.wc-send:disabled{opacity:.55;cursor:default;}',
+      '.wc-send:disabled,.wc-attach:disabled{opacity:.55;cursor:default;}',
+      '.wc-file-input{display:none !important;}',
 
       /* Overlay launcher — small floating circle, hidden while panel is open */
       '.wc-launcher{position:fixed;right:12px;bottom:112px;z-index:2147483100;display:inline-flex;align-items:center;justify-content:center;',
@@ -385,6 +411,7 @@
       '.wc-mode-overlay .wc-mb{background:rgba(8,12,20,var(--wc-bub,.38));border:1px solid rgba(255,255,255,.06);color:#f4f7fb;padding:4px 8px;border-radius:3px 9px 9px 9px;font-size:12.5px;line-height:1.32;text-shadow:0 1px 2px rgba(0,0,0,.88);box-shadow:0 1px 4px rgba(0,0,0,.14);}',
       '.wc-mode-overlay .wc-m.wc-own .wc-mb{background:rgba(0,130,190,var(--wc-bub,.38));border-color:rgba(90,205,250,.2);border-radius:9px 3px 9px 9px;}',
       '.wc-mode-overlay .wc-mb a{color:#8fe0ff;}',
+      '.wc-mode-overlay .wc-img{max-width:min(100%,240px);max-height:220px;}',
       '.wc-mode-overlay .wc-empty{font-size:11.5px;color:#b5c0d0;padding:8px 6px;text-shadow:0 1px 3px rgba(0,0,0,.85);}',
       '.wc-mode-overlay .wc-typing{font-size:10.5px;padding:1px 10px 2px;min-height:0;text-shadow:0 1px 2px rgba(0,0,0,.9);}',
       '.wc-mode-overlay .wc-err{font-size:11px;padding:3px 8px;background:rgba(140,30,30,.6);}',
@@ -392,8 +419,9 @@
       '.wc-mode-overlay .wc-form{padding:5px 6px;gap:6px;background:transparent;border-top:1px solid rgba(255,255,255,.07);}',
       '.wc-mode-overlay .wc-input{background:rgba(8,12,20,var(--wc-bub,.38));border:1px solid rgba(255,255,255,.16);color:#fff;border-radius:8px;padding:6px 9px;font-size:12.5px;line-height:1.3;min-height:30px;max-height:80px;text-shadow:0 1px 2px rgba(0,0,0,.7);}',
       '.wc-mode-overlay .wc-input::placeholder{color:rgba(222,232,244,.66);}',
-      '.wc-mode-overlay .wc-send{width:30px;height:30px;border-radius:8px;background:rgba(0,164,220,.88);}',
-      '.wc-mode-overlay .wc-send svg{width:16px;height:16px;}',
+      '.wc-mode-overlay .wc-send,.wc-mode-overlay .wc-attach{width:30px;height:30px;border-radius:8px;background:rgba(0,164,220,.88);}',
+      '.wc-mode-overlay .wc-attach{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.14);}',
+      '.wc-mode-overlay .wc-send svg,.wc-mode-overlay .wc-attach svg{width:16px;height:16px;}',
       '.wc-size-mini .wc-online,.wc-size-mini .wc-typing{display:none!important;}',
       '.wc-size-mini .wc-title-text{display:none;}',
       '@media (pointer:coarse){.wc-mode-overlay .wc-btn{width:30px;height:30px;}.wc-mode-overlay .wc-btn.wc-alpha-btn{width:auto;}}',
@@ -777,6 +805,25 @@
       ctrl = null;
     }
 
+    function handleSendResult(r, d) {
+      if (r.status === 401 || r.status === 403 || (d && d.code === 'auth_required')) {
+        setAuthBlocked(true);
+        return { ok: false, code: 'auth_required', error: t('err_auth_required') };
+      }
+      if (!r.ok && !d) throw new Error('send http ' + r.status);
+      d = d || { ok: false };
+      if (d && d.ok && d.message) {
+        if (typingTimer) { clearTimeout(typingTimer); typingTimer = null; }
+        lastTypingSent = Date.now();
+        if (markSeen(d.message.id) && handlers.onMessage) handlers.onMessage(d.message);
+        return { ok: true };
+      }
+      var code = d && d.code;
+      var localized = code ? t('err_' + code) : null;
+      var errMsg = (localized && localized !== 'err_' + code) ? localized : ((d && d.error) || t('sendFailed'));
+      return { ok: false, code: code || null, error: errMsg };
+    }
+
     function send(text) {
       text = (text || '').trim();
       if (!text) return Promise.resolve({ ok: false, code: 'empty', error: t('err_empty') });
@@ -786,25 +833,34 @@
         headers: buildHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({ cid: cid, nick: nick, text: text })
       }).then(function (r) {
-        return r.json().catch(function () { return null; }).then(function (d) {
-          if (r.status === 401 || r.status === 403 || (d && d.code === 'auth_required')) {
-            setAuthBlocked(true);
-            return { ok: false, code: 'auth_required', error: t('err_auth_required') };
-          }
-          if (!r.ok && !d) throw new Error('send http ' + r.status);
-          return d || { ok: false };
-        });
-      }).then(function (d) {
-        if (d && d.ok && d.message) {
-          if (typingTimer) { clearTimeout(typingTimer); typingTimer = null; }
-          lastTypingSent = Date.now();
-          if (markSeen(d.message.id) && handlers.onMessage) handlers.onMessage(d.message);
-          return { ok: true };
+        return r.json().catch(function () { return null; }).then(function (d) { return handleSendResult(r, d); });
+      });
+    }
+
+    function sendImage(file, caption) {
+      if (!file) return Promise.resolve({ ok: false, code: 'empty', error: t('err_empty') });
+      var maxBytes = 5 * 1024 * 1024;
+      if (file.size > maxBytes) return Promise.resolve({ ok: false, code: 'too_large', error: t('photoTooBig') });
+      var type = (file.type || '').toLowerCase();
+      var okType = type === 'image/jpeg' || type === 'image/png' || type === 'image/gif' || type === 'image/webp';
+      if (!okType && !/\.(jpe?g|png|gif|webp)$/i.test(file.name || '')) {
+        return Promise.resolve({ ok: false, code: 'bad_image', error: t('photoBadType') });
+      }
+      var fd = new FormData();
+      fd.append('cid', cid);
+      fd.append('nick', nick);
+      fd.append('text', (caption || '').trim());
+      fd.append('file', file, file.name || 'photo.jpg');
+      return fetch(BASE + '/send-image', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: buildHeaders(),
+        body: fd
+      }).then(function (r) {
+        if (r.status === 404 || r.status === 405) {
+          return { ok: false, code: 'unsupported', error: t('photoNeedsUpdate') };
         }
-        var code = d && d.code;
-        var localized = code ? t('err_' + code) : null;
-        var errMsg = (localized && localized !== 'err_' + code) ? localized : ((d && d.error) || t('sendFailed'));
-        return { ok: false, code: code || null, error: errMsg };
+        return r.json().catch(function () { return null; }).then(function (d) { return handleSendResult(r, d); });
       });
     }
 
@@ -857,6 +913,7 @@
       pause: pause,
       stop: stop,
       send: send,
+      sendImage: sendImage,
       setNick: setNick,
       typing: typing,
       clearHistory: clearHistory,
@@ -901,6 +958,30 @@
     if (last < text.length) container.appendChild(document.createTextNode(text.slice(last)));
   }
 
+  function openImageModal(src, alt) {
+    var modal = document.createElement('div');
+    modal.className = 'wc-img-modal';
+    var img = document.createElement('img');
+    img.src = src;
+    img.alt = alt || '';
+    var closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.className = 'wc-img-modal-close';
+    closeBtn.textContent = '×';
+    function close() {
+      if (modal.parentNode) modal.parentNode.removeChild(modal);
+      document.removeEventListener('keydown', onKey, true);
+    }
+    function onKey(e) {
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); }
+    }
+    modal.addEventListener('click', function (e) { if (e.target === modal || e.target === closeBtn) close(); });
+    document.addEventListener('keydown', onKey, true);
+    modal.appendChild(img);
+    modal.appendChild(closeBtn);
+    (document.body || document.documentElement).appendChild(modal);
+  }
+
   function buildMessageNode(m, selfNick) {
     var isOwn = (m.nick === selfNick) || (m.self === true);
     var wrap = document.createElement('div');
@@ -914,15 +995,41 @@
     nickEl.className = 'wc-mn';
     nickEl.style.color = isOwn ? '#7dd8f8' : nickColor(m.nick || '');
     nickEl.textContent = m.nick || t('guest');
-    var t = document.createElement('span');
-    t.className = 'wc-mt';
-    t.textContent = fmtTime(m.ts || (Date.now() / 1000));
+    var tEl = document.createElement('span');
+    tEl.className = 'wc-mt';
+    tEl.textContent = fmtTime(m.ts || (Date.now() / 1000));
     head.appendChild(nickEl);
-    head.appendChild(t);
+    head.appendChild(tEl);
 
     var body = document.createElement('div');
     body.className = 'wc-mb';
-    appendRichText(body, m.text || '');
+
+    var imgSrc = (m && m.kind === 'image' && typeof m.image === 'string') ? m.image : '';
+    if (imgSrc) {
+      var imgWrap = document.createElement('div');
+      imgWrap.className = 'wc-img-wrap';
+      var img = document.createElement('img');
+      img.className = 'wc-img';
+      img.loading = 'lazy';
+      img.decoding = 'async';
+      img.alt = (m.text || 'photo');
+      img.src = imgSrc;
+      img.addEventListener('click', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        openImageModal(imgSrc, img.alt);
+      });
+      imgWrap.appendChild(img);
+      body.appendChild(imgWrap);
+      if (m.text) {
+        var cap = document.createElement('div');
+        cap.className = 'wc-img-cap';
+        appendRichText(cap, m.text || '');
+        body.appendChild(cap);
+      }
+    } else {
+      appendRichText(body, m.text || '');
+    }
 
     wrap.appendChild(head);
     wrap.appendChild(body);
@@ -1139,6 +1246,8 @@
       '<div class="wc-err" style="display:none"></div>',
       '<div class="wc-authbar" style="display:none"></div>',
       '<form class="wc-form" autocomplete="off">',
+      '  <input class="wc-file-input" type="file" accept="image/jpeg,image/png,image/gif,image/webp,image/*" tabindex="-1" aria-hidden="true">',
+      '  <button class="wc-btn wc-attach" type="button">' + SVG.photo + '</button>',
       '  <textarea class="wc-input" rows="1" maxlength="1000" spellcheck="true"></textarea>',
       '  <button class="wc-send" type="submit">' + SVG.send + '</button>',
       '</form>'
@@ -1156,6 +1265,8 @@
     var errEl = box.querySelector('.wc-err');
     var authBar = box.querySelector('.wc-authbar');
     var form = box.querySelector('.wc-form');
+    var fileInput = box.querySelector('.wc-file-input');
+    var attachBtn = box.querySelector('.wc-attach');
     var input = box.querySelector('.wc-input');
     var sendBtn = box.querySelector('.wc-send');
     var clearBtn = box.querySelector('.wc-act-clear');
@@ -1360,6 +1471,7 @@
       if (minBtn) minBtn.title = isOverlay ? t('close') : t('minimize');
       nickLabel.textContent = t('nameLabel');
       lockHint.title = t('nickFromProfile');
+      if (attachBtn) { attachBtn.title = t('photoBtn'); attachBtn.setAttribute('aria-label', t('photoBtn')); }
       sendBtn.title = t('sendTitle');
       input.placeholder = isAuthBlocked ? t('authRequiredPlaceholder') : t('inputPlaceholder');
       var emp = msgsEl.querySelector('.wc-empty');
@@ -1474,8 +1586,10 @@
       client.setNick(nickInput.value);
       selfNick = client.effectiveNick();
       sendBtn.disabled = true;
+      if (attachBtn) attachBtn.disabled = true;
       client.send(text).then(function (res) {
-        sendBtn.disabled = false;
+        sendBtn.disabled = isAuthBlocked;
+        if (attachBtn) attachBtn.disabled = isAuthBlocked;
         if (res && res.ok) {
           input.value = '';
           autoresize();
@@ -1485,7 +1599,38 @@
         if (!isAuthBlocked && (mode !== 'overlay' || (extraCallbacks && extraCallbacks.isOverlayOpen && extraCallbacks.isOverlayOpen()))) input.focus();
       }).catch(function () {
         sendBtn.disabled = isAuthBlocked;
+        if (attachBtn) attachBtn.disabled = isAuthBlocked;
         showError(t('connErrorSend'));
+      });
+    }
+
+    function sendPickedImage(file) {
+      if (!file || isAuthBlocked) return;
+      var maxBytes = 5 * 1024 * 1024;
+      if (file.size > maxBytes) { showError(t('photoTooBig')); return; }
+      var type = (file.type || '').toLowerCase();
+      var okType = type === 'image/jpeg' || type === 'image/png' || type === 'image/gif' || type === 'image/webp';
+      if (!okType && !/\.(jpe?g|png|gif|webp)$/i.test(file.name || '')) { showError(t('photoBadType')); return; }
+      client.setNick(nickInput.value);
+      selfNick = client.effectiveNick();
+      sendBtn.disabled = true;
+      if (attachBtn) attachBtn.disabled = true;
+      client.sendImage(file, input.value || '').then(function (res) {
+        sendBtn.disabled = isAuthBlocked;
+        if (attachBtn) attachBtn.disabled = isAuthBlocked;
+        if (fileInput) fileInput.value = '';
+        if (res && res.ok) {
+          input.value = '';
+          autoresize();
+        } else {
+          showError((res && res.error) || t('photoSendFailed'));
+        }
+        if (!isAuthBlocked && (mode !== 'overlay' || (extraCallbacks && extraCallbacks.isOverlayOpen && extraCallbacks.isOverlayOpen()))) input.focus();
+      }).catch(function () {
+        sendBtn.disabled = isAuthBlocked;
+        if (attachBtn) attachBtn.disabled = isAuthBlocked;
+        if (fileInput) fileInput.value = '';
+        showError(t('photoSendFailed'));
       });
     }
 
@@ -1493,6 +1638,36 @@
       e.preventDefault();
       e.stopPropagation();
       submitForm();
+    });
+
+    if (attachBtn && fileInput) {
+      attachBtn.addEventListener('click', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (isAuthBlocked) return;
+        fileInput.click();
+      });
+      fileInput.addEventListener('change', function () {
+        var file = fileInput.files && fileInput.files[0];
+        if (file) sendPickedImage(file);
+      });
+    }
+
+    input.addEventListener('paste', function (e) {
+      if (isAuthBlocked) return;
+      var cd = e.clipboardData;
+      if (!cd || !cd.items) return;
+      for (var i = 0; i < cd.items.length; i++) {
+        var it = cd.items[i];
+        if (it && it.kind === 'file' && /^image\//i.test(it.type || '')) {
+          var f = it.getAsFile ? it.getAsFile() : null;
+          if (f) {
+            e.preventDefault();
+            sendPickedImage(f);
+            return;
+          }
+        }
+      }
     });
 
     if (clearBtn) clearBtn.addEventListener('click', function (e) {
@@ -1526,6 +1701,8 @@
         authBar.textContent = t('authRequiredBanner');
         input.disabled = isAuthBlocked;
         sendBtn.disabled = isAuthBlocked;
+        if (attachBtn) attachBtn.disabled = isAuthBlocked;
+        if (fileInput) fileInput.disabled = isAuthBlocked;
         input.placeholder = isAuthBlocked ? t('authRequiredPlaceholder') : t('inputPlaceholder');
         clearBtn.style.display = (isUserAdmin && !isAuthBlocked) ? 'inline-flex' : 'none';
         if (isAuthBlocked) {

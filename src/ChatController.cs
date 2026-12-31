@@ -230,6 +230,78 @@ public sealed class ChatController : ControllerBase
         return Ok(result);
     }
 
+    [HttpPost("send-image")]
+    [RequestSizeLimit(6 * 1024 * 1024)]
+    [RequestFormLimits(MultipartBodyLengthLimit = 6 * 1024 * 1024)]
+    public async Task<IActionResult> SendImage()
+    {
+        string lang = GetLang();
+        if (!Request.HasFormContentType)
+        {
+            return Ok(new SendResponseDto { Ok = false, Code = "bad_request", Error = Strings.BadRequest(lang) });
+        }
+
+        IFormCollection form = await Request.ReadFormAsync(HttpContext.RequestAborted).ConfigureAwait(false);
+        string cid = ChatStore.CleanCid(form["cid"].FirstOrDefault());
+        string? nick = form["nick"].FirstOrDefault();
+        string? caption = form["text"].FirstOrDefault() ?? form["caption"].FirstOrDefault();
+        IFormFile? file = form.Files.GetFile("file") ?? form.Files.FirstOrDefault();
+
+        var user = await GetUserInfoAsync().ConfigureAwait(false);
+        if (!string.IsNullOrEmpty(user.Username))
+        {
+            nick = user.Username;
+        }
+
+        if (RequireAuth && string.IsNullOrEmpty(user.Username))
+        {
+            return StatusCode(StatusCodes.Status401Unauthorized, new SendResponseDto
+            {
+                Ok = false,
+                Code = "auth_required",
+                Error = Strings.AuthRequired(lang)
+            });
+        }
+
+        if (file == null || file.Length <= 0)
+        {
+            return Ok(new SendResponseDto { Ok = false, Code = "empty", Error = Strings.EmptyMessage(lang) });
+        }
+        if (file.Length > 5 * 1024 * 1024)
+        {
+            return Ok(new SendResponseDto { Ok = false, Code = "too_large", Error = Strings.ImageTooLarge(lang) });
+        }
+
+        byte[] bytes;
+        using (var ms = new MemoryStream((int)Math.Min(file.Length, 5 * 1024 * 1024 + 1)))
+        {
+            await file.CopyToAsync(ms, HttpContext.RequestAborted).ConfigureAwait(false);
+            bytes = ms.ToArray();
+        }
+
+        string remoteIp = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "local";
+        string rateKey = remoteIp + "|" + (user.Username ?? nick ?? cid);
+        var result = _store.PostImage(nick, bytes, caption, rateKey, cid, lang);
+        return Ok(result);
+    }
+
+    [HttpGet("media/{name}")]
+    [ResponseCache(Duration = 31536000, Location = ResponseCacheLocation.Client)]
+    public IActionResult GetMedia([FromRoute] string name)
+    {
+        string safe = Path.GetFileName(name ?? string.Empty);
+        if (string.IsNullOrEmpty(safe) || safe != name) return NotFound();
+        string ext = Path.GetExtension(safe);
+        if (!ChatStore.IsAllowedImageExt(ext)) return NotFound();
+
+        string full = Path.GetFullPath(Path.Combine(_store.MediaDir, safe));
+        string dir = Path.GetFullPath(_store.MediaDir);
+        if (!full.StartsWith(dir, StringComparison.Ordinal)) return NotFound();
+        if (!System.IO.File.Exists(full)) return NotFound();
+
+        return PhysicalFile(full, ChatStore.MediaContentType(ext));
+    }
+
     [HttpPost("typing")]
     public async Task<IActionResult> Typing([FromBody] JsonElement body)
     {

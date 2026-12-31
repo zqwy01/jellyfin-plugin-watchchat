@@ -1,7 +1,7 @@
 ---
 name: "WatchChat"
 guid: "7c9e2b14-6a3f-4d28-9b1e-5f8a0c3d2e41"
-version: "1.2.0.0"
+version: "1.3.0.0"
 targetAbi: "12.0.0.0"
 framework: "net10.0"
 overview: "Shared chat built right into the Jellyfin web interface and video player (RU/EN) with an E2EE messenger bridge."
@@ -22,12 +22,7 @@ owner: "zqwy01"
 artifacts:
   - "Jellyfin.Plugin.WatchChat.dll"
 changelog: >
-  Added two-way bridge (bridge/ container) with an external E2EE messenger via a bot account:
-  Jellyfin messages appear in the messenger group under the sender's nick, messenger messages
-  appear in WatchChat under real sender names. Added a Messenger button inside the chat panel
-  header (overlay, inline page, standalone page; no Jellyfin top-bar icons) opening a compact
-  popover with "Open in messenger", invite link for new members and one-click invite copy.
-  Bridge auto-discovery via local /bridge-info or /WatchChat/messenger settings, plus optional
-  admin URL fields. Poll requests from the bridge no longer inflate the online counter.
-  Removed Jellyfin top-bar header injection earlier in 1.1.4 and kept YouTube-Live-style left
-  fullscreen column, Shift+C and focus-loss auto-collapse.
+  Added photo support: attach/paste/send images in WatchChat (JPG/PNG/GIF/WebP up to 5 MB, optional caption),
+  render image messages with lightbox preview, serve stored images via /WatchChat/media, and bridge photos
+  both ways between Jellyfin and the E2EE messenger group (messenger photo -> Jellyfin image, Jellyfin
+  image -> messenger photo).

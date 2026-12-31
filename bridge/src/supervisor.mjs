@@ -278,6 +278,104 @@ function markMsgrSeqDone(seq) {
   boundedAdd(processedMsgrSet, state.processedMsgrSeqs, seq, MAX_STORED_SEQ_IDS, true);
 }
 
+function b64uToBuffer(s) {
+  const b64 = String(s || '').replace(/-/g, '+').replace(/_/g, '/');
+  const pad = b64.length % 4 ? '='.repeat(4 - (b64.length % 4)) : '';
+  return Buffer.from(b64 + pad, 'base64');
+}
+function bufferToB64u(buf) {
+  return Buffer.from(buf).toString('base64').replace(/[+]/g, '-').replace(/[/]/g, '_').replace(/=+$/, '');
+}
+async function decryptPhotoToBuffer(photo) {
+  const key = b64uToBuffer(photo.key);
+  const prefix = b64uToBuffer(photo.noncePrefix);
+  if (key.length !== 32 || prefix.length !== 8) throw new Error('bad media key');
+  // Download through the bot's authenticated browser session (media API requires session cookie).
+  const dl = await pageCall('fetchMediaBytes', [String(photo.mediaId)], 60000);
+  if (!dl || !dl.ok || !dl.bytesB64) throw new Error('media http ' + (dl && dl.status ? dl.status : 'fetch_failed'));
+  const ct = Buffer.from(dl.bytesB64, 'base64');
+  if (!ct.length) throw new Error('empty media');
+  const crypto = await import('node:crypto');
+  const hash = crypto.createHash('sha256').update(ct).digest();
+  if (bufferToB64u(hash) !== photo.ctSha256) throw new Error('media digest mismatch');
+  const CHUNK = 64 * 1024;
+  const TAG = 16;
+  const CHUNK_CT = CHUNK + TAG;
+  const n = Math.ceil(ct.length / CHUNK_CT);
+  const out = [];
+  let plainTotal = 0;
+  for (let i = 0; i < n; i++) {
+    const piece = ct.subarray(i * CHUNK_CT, Math.min((i + 1) * CHUNK_CT, ct.length));
+    const final = i === n - 1;
+    if (!final && piece.length !== CHUNK_CT) throw new Error('chunk size');
+    const nonce = Buffer.concat([prefix, Buffer.alloc(4)]);
+    nonce.writeUInt32BE(i, 8);
+    const aad = Buffer.concat([Buffer.from('media-v1', 'utf8'), Buffer.alloc(4), Buffer.from([final ? 1 : 0])]);
+    aad.writeUInt32BE(i, 8);
+    const tag = piece.subarray(piece.length - TAG);
+    const enc = piece.subarray(0, piece.length - TAG);
+    const decipher = crypto.createDecipheriv('aes-256-gcm', key, nonce);
+    decipher.setAuthTag(tag);
+    decipher.setAAD(aad);
+    const plain = Buffer.concat([decipher.update(enc), decipher.final()]);
+    plainTotal += plain.length;
+    if (plainTotal > photo.size) throw new Error('size');
+    out.push(plain);
+  }
+  if (plainTotal !== photo.size) throw new Error('size mismatch');
+  return Buffer.concat(out);
+}
+async function postImageToJellyfin(nick, imageBytes, caption, mime, filename) {
+  const name = (typeof nick === 'string' && nick.trim() ? nick.trim() : 'Guest').slice(0, 24);
+  const text = typeof caption === 'string' ? caption.slice(0, 300) : '';
+  const task = (async () => {
+    for (let attempt = 0; attempt < 5; attempt++) {
+      if (stopped) return { failed: true };
+      try {
+        const fd = new FormData();
+        fd.append('cid', JF_CID);
+        fd.append('nick', name);
+        fd.append('text', text);
+        fd.append('file', new Blob([imageBytes], { type: mime || 'image/jpeg' }), filename || 'photo.jpg');
+        const res = await fetch(`${JF_BASE}/WatchChat/send-image`, {
+          method: 'POST',
+          body: fd,
+          signal: AbortSignal.timeout(20000),
+        });
+        const data = await res.json().catch(() => null);
+        if (res.ok && data && data.ok) {
+          const msgId = data.message && typeof data.message.id === 'number' ? data.message.id : null;
+          if (msgId !== null) {
+            boundedAdd(injectedJfSet, state.injectedJfIds, msgId, MAX_INJECTED_JF_IDS);
+          }
+          return { ok: true, id: msgId };
+        }
+        if (res.status === 404 || res.status === 405) {
+          return { failed: true, unsupported: true };
+        }
+        const errCode = data && data.code;
+        if (errCode === 'rate_limited') {
+          await sleep(Math.min(8000, 1000 * Math.pow(2, attempt)));
+          continue;
+        }
+        log('warn', `Jellyfin /send-image rejected: ${JSON.stringify(data)}`);
+        return { failed: true };
+      } catch (e) {
+        log('warn', 'Jellyfin /send-image network error: ' + e.message);
+        return { failed: true, error: e.message };
+      }
+    }
+    return { failed: true };
+  })();
+
+  inflightJfPosts.add(task);
+  try {
+    return await task;
+  } finally {
+    inflightJfPosts.delete(task);
+  }
+}
+
 async function drainFromMessenger() {
   if (draining) {
     drainAgain = true;
@@ -311,14 +409,35 @@ async function drainFromMessenger() {
           // Wait for sender key / decryption; keep unmarked so next drain retries it.
           continue;
         }
-        const text = m.bridgeText;
-        if (!text || !String(text).trim()) {
-          markMsgrSeqDone(m.seq);
-          changed = true;
-          continue;
-        }
         const nick = (m.authorName || '').replace(/\s+/g, ' ').trim() || 'Участник мессенджера';
-        const posted = await postToJellyfin(nick, text);
+        let posted = null;
+        if (m.photo && m.photo.mediaId) {
+          try {
+            const bytes = await decryptPhotoToBuffer(m.photo);
+            const ext = (m.photo.mime === 'image/png') ? '.png' : (m.photo.mime === 'image/gif') ? '.gif' : (m.photo.mime === 'image/webp') ? '.webp' : '.jpg';
+            posted = await postImageToJellyfin(nick, bytes, m.photo.caption || '', m.photo.mime || 'image/jpeg', 'photo' + ext);
+          } catch (e) {
+            log('warn', 'photo bridge msgr->jf failed: ' + e.message);
+            posted = { failed: true, error: e.message };
+          }
+          if (posted && posted.unsupported) {
+            const fallback = (m.photo.caption && String(m.photo.caption).trim()) ? String(m.photo.caption).trim() : '[Фото — смотрите в мессенджере]';
+            posted = await postToJellyfin(nick, fallback);
+          } else if (posted && posted.failed && !posted.ok) {
+            // If upload failed for transient/media reasons, fallback to text so seq is not stuck forever.
+            const fallback = (m.photo.caption && String(m.photo.caption).trim()) ? String(m.photo.caption).trim() : '[Фото — смотрите в мессенджере]';
+            const fb = await postToJellyfin(nick, fallback);
+            if (fb && fb.ok) posted = fb;
+          }
+        } else {
+          const text = m.bridgeText;
+          if (!text || !String(text).trim()) {
+            markMsgrSeqDone(m.seq);
+            changed = true;
+            continue;
+          }
+          posted = await postToJellyfin(nick, text);
+        }
         // Mark done on success OR permanent failure (never spin forever on a poison row).
         markMsgrSeqDone(m.seq);
         changed = true;
@@ -360,12 +479,51 @@ async function jfPoll(params, timeoutMs) {
   return res.json();
 }
 
-async function sendToMessengerFromJellyfin(nick, text) {
-  const cleanNick = String(nick || 'Guest').replace(/[\r\n]+/g, ' ').trim() || 'Guest';
-  const cleanText = String(text || '').replace(/\r\n/g, '\n').trim();
+async function fetchJellyfinMediaBytes(imagePath) {
+  const p = String(imagePath || '');
+  if (!p.startsWith('/WatchChat/media/')) throw new Error('bad media path');
+  const res = await fetch(`${JF_BASE}${p}`, { signal: AbortSignal.timeout(30000) });
+  if (!res.ok) throw new Error('jf media http ' + res.status);
+  const mime = (res.headers.get('content-type') || 'image/jpeg').split(';')[0].trim() || 'image/jpeg';
+  const buf = Buffer.from(await res.arrayBuffer());
+  if (!buf.length) throw new Error('empty media');
+  if (buf.length > 5 * 1024 * 1024) throw new Error('media too large');
+  return { bytesB64: buf.toString('base64'), mime };
+}
+
+async function sendToMessengerFromJellyfin(m) {
+  const cleanNick = String((m && m.nick) || 'Guest').replace(/[\r\n]+/g, ' ').trim() || 'Guest';
+  const kind = m && m.kind === 'image' ? 'image' : 'text';
+  const caption = String((m && m.text) || '').replace(/\r\n/g, '\n').trim();
+
+  if (kind === 'image' && m && typeof m.image === 'string' && m.image) {
+    for (let attempt = 0; attempt < 5; attempt++) {
+      if (stopped) return false;
+      try {
+        const media = await fetchJellyfinMediaBytes(m.image);
+        const bodyCaption = caption ? `${cleanNick}: ${caption}` : cleanNick;
+        const sent = await pageCall('sendPhoto', [{ bytesB64: media.bytesB64, mime: media.mime, caption: bodyCaption, name: 'photo' }], 90000);
+        if (!sent || sent.ok !== true) throw new Error('sendPhoto rejected');
+        return true;
+      } catch (e) {
+        state.stats.errors++;
+        log('warn', `send photo to messenger failed (attempt ${attempt + 1}): ${e.message}`);
+        await sleep(1000 * Math.pow(2, attempt));
+        if (e.message.includes('browser') || e.message.includes('timed out') || e.message.includes('pageCall')) {
+          if (sessionReject && !runtime.botReady) break;
+        }
+      }
+    }
+    // Last resort: notify the messenger group in text instead of dropping the photo silently.
+    try {
+      await pageCall('sendText', [`${cleanNick}: [📷 Фото — смотрите в WatchChat]`], 45000);
+    } catch { /* ignore */ }
+    return false;
+  }
+
+  const cleanText = caption;
   if (!cleanText) return true;
   const body = `${cleanNick}: ${cleanText}`;
-
   for (let attempt = 0; attempt < 5; attempt++) {
     if (stopped) return false;
     try {
@@ -376,7 +534,6 @@ async function sendToMessengerFromJellyfin(nick, text) {
       log('warn', `send to messenger failed (attempt ${attempt + 1}): ${e.message}`);
       await sleep(1000 * Math.pow(2, attempt));
       if (e.message.includes('browser') || e.message.includes('timed out') || e.message.includes('pageCall')) {
-        // Let browser supervisor restart if page is dead.
         if (sessionReject && !runtime.botReady) break;
       }
     }
@@ -430,7 +587,7 @@ async function jellyfinLoop() {
           saveStateSync();
           continue;
         }
-        const ok = await sendToMessengerFromJellyfin(m.nick, m.text);
+        const ok = await sendToMessengerFromJellyfin(m);
         state.lastJellyfinId = m.id;
         if (ok) {
           state.stats.jfToMsgr++;

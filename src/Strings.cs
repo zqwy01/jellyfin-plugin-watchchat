@@ -28,4 +28,10 @@ public static class Strings
 
     public static string DefaultGuestNick(string lang)
         => lang == "ru" ? "Гость" : "Guest";
+
+    public static string BadImage(string lang)
+        => lang == "ru" ? "Нужна картинка JPG, PNG, GIF или WebP" : "Image must be JPG, PNG, GIF or WebP";
+
+    public static string ImageTooLarge(string lang)
+        => lang == "ru" ? "Фото слишком большое (макс. 5 МБ)" : "Photo is too large (max 5 MB)";
 }
